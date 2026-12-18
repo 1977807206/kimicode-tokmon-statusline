@@ -4,6 +4,8 @@
 
 const SETTINGS_KEY = "tokmon.settings.v1";
 const SETTINGS_EVENT = "tokmon-statusline:settings";
+const PRICES_KEY = "npnvcy.afgfitmg.prices";
+const PRICES_EVENT = "tokmon-statusline:prices";
 const BAR_HEIGHT = 18;
 const QUOTA_REFRESH_MS = 60_000;
 const MAGPIE_REFRESH_MS = 20_000;
@@ -13,11 +15,75 @@ const QUOTA_STALE_MS = 10 * 60_000;
 const REQUEST_TIMEOUT_MS = 12_000;
 const QUOTA_TIMEOUT_MS = 32_000;
 
-// K3 开放平台单价（元 / 百万 token），与上游 kimi-quota-statusline 一致；仅为等值估算。
-const PRICE_INPUT = 20;
-const PRICE_CACHE_READ = 2;
-const PRICE_CACHE_CREATION = 20;
-const PRICE_OUTPUT = 100;
+// 内置模型单价（USD / 百万 token），初始值取自本地 Magpie 内置 models.dev 目录与实际用量记录；
+// 可在插件设置页编辑，或从本地 Magpie 调用记录重新推算。没有单价的调用记为未计价。
+const FX_DEFAULT = 7.2;
+const DEFAULT_PRICE_MODELS = {
+  "k3.1-pro": { input: 2, cacheRead: 0.2, cacheWrite: 2, output: 10 },
+  "kimi-k3.1-pro": { input: 2, cacheRead: 0.2, cacheWrite: 2, output: 10 },
+  "k3": { input: 3, cacheRead: 0.3, cacheWrite: 3, output: 15 },
+  "kimi-k3": { input: 3, cacheRead: 0.3, cacheWrite: 3, output: 15 },
+  "deepseek-v4.1-flash": { input: 0.15, cacheRead: 0.003, cacheWrite: 0, output: 0.6 },
+  "kimi-k2.6": { input: 0.95, cacheRead: 0.16, cacheWrite: 0, output: 4 },
+  "kimi-k2.5": { input: 0.6, cacheRead: 0.1, cacheWrite: 0, output: 3 },
+};
+
+function num0(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+}
+
+function normalizePriceConfig(raw) {
+  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const fxValue = Number(source.fx);
+  const fx = Number.isFinite(fxValue) && fxValue > 0 ? fxValue : FX_DEFAULT;
+  const srcModels = source.models && typeof source.models === "object" && !Array.isArray(source.models)
+    ? source.models
+    : DEFAULT_PRICE_MODELS;
+  const models = {};
+  for (const [key, value] of Object.entries(srcModels)) {
+    const name = String(key || "").trim().toLowerCase();
+    if (!name || !value || typeof value !== "object") continue;
+    const price = {
+      input: num0(value.input),
+      cacheRead: num0(value.cacheRead),
+      cacheWrite: num0(value.cacheWrite),
+      output: num0(value.output),
+    };
+    if (price.input <= 0 && price.cacheRead <= 0 && price.cacheWrite <= 0 && price.output <= 0) continue;
+    models[name] = price;
+  }
+  return { fx, models };
+}
+
+function modelCandidates(rawModel) {
+  const list = [];
+  const add = (value) => {
+    const key = String(value || "").trim().toLowerCase();
+    if (key && !list.includes(key)) list.push(key);
+  };
+  let model = String(rawModel || "").trim().toLowerCase();
+  add(model);
+  if (model.startsWith("magpie/")) {
+    model = model.slice(7);
+    add(model);
+  }
+  const parts = model.split("/").filter(Boolean);
+  if (parts.length) {
+    add(parts[parts.length - 1]);
+    if (parts.length > 1) add(parts.slice(1).join("/"));
+  }
+  return list;
+}
+
+function lookupPrice(models, rawModel) {
+  if (!models) return null;
+  for (const candidate of modelCandidates(rawModel)) {
+    const price = models[candidate];
+    if (price) return price;
+  }
+  return null;
+}
 
 const SINGLETON = Symbol.for("local.tokmon-statusline.singleton");
 
@@ -258,6 +324,11 @@ function preferredModelName(stepModel, row) {
   return raw.split("/").filter(Boolean).pop() || raw || "未知模型";
 }
 
+function modelNameOf(stepModel) {
+  const raw = String(stepModel || "");
+  return raw.split("/").filter(Boolean).pop() || raw || "未知模型";
+}
+
 function hasAnyQuota(quota) {
   return Boolean(quota && (quota.five || quota.week || quota.month));
 }
@@ -420,6 +491,7 @@ function createBar(ctx, container, getSettings) {
   const cleanupRef = { value: null };
   let alive = true;
   let settings = normalizeSettings(getSettings());
+  let priceConfig = normalizePriceConfig(null);
   let geometryVisible = false;
   let hasContent = false;
   let branchSupported = true;
@@ -631,24 +703,25 @@ function createBar(ctx, container, getSettings) {
 
   function computeCost(main) {
     if (!Array.isArray(main) || !main.length) return null;
+    const config = normalizePriceConfig(priceConfig);
+    const fx = config.fx;
     const rows = Array.isArray(state.magpieRows) ? state.magpieRows.filter((row) => row && typeof row === "object") : [];
     const used = new Set();
     const modelMap = new Map();
-    let magpieCost = 0;
-    let pricedSteps = 0;
+    let magpieUsd = 0;
+    let magpieSteps = 0;
+    let tableUsd = 0;
+    let tableSteps = 0;
     let unpricedSteps = 0;
-    let unmatchedMagpie = 0;
-    let fallbackSteps = 0;
-    let fallbackCost = 0;
     const magpieReady = state.magpieLoadedAt > 0;
-    const addModel = (name, cost, tokens, unpriced) => {
+    const addModel = (name, usd, tokens, unpriced) => {
       const key = name || "未知模型";
       let entry = modelMap.get(key);
       if (!entry) {
-        entry = { name: key, cost: 0, tokens: 0, calls: 0, unpriced: 0 };
+        entry = { name: key, usd: 0, tokens: 0, calls: 0, unpriced: 0 };
         modelMap.set(key, entry);
       }
-      entry.cost += cost || 0;
+      entry.usd += usd || 0;
       entry.tokens += tokens || 0;
       entry.calls += 1;
       if (unpriced) entry.unpriced += 1;
@@ -662,65 +735,82 @@ function createBar(ctx, container, getSettings) {
       const tokens = stepIn + stepOut;
       const rawModel = String(step.model || "");
       const isMagpie = rawModel.startsWith("magpie/");
-      if (isMagpie) {
+
+      let matchedRow = null;
+      if (isMagpie && magpieReady) {
         let best = null;
-        if (magpieReady) {
-          const stepTime = Date.parse(step.at || "");
-          for (const row of rows) {
-            if (used.has(row)) continue;
-            const rowIn = (num(row.in) || 0) + (num(row.cache_read) || 0) + (num(row.cache_write) || 0);
-            if (rowIn !== stepIn) continue;
-            if ((num(row.out) || 0) !== stepOut) continue;
-            if (!modelMatches(rawModel, row)) continue;
-            const rowStart = Date.parse(row.t || "");
-            if (!Number.isFinite(rowStart) || !Number.isFinite(stepTime)) continue;
-            const ms = num(row.ms) || 0;
-            const dt = Math.min(Math.abs(stepTime - (rowStart + ms)), Math.abs(stepTime - rowStart));
-            if (dt > 180000) continue;
-            if (!best || dt < best.dt) best = { row, dt };
-          }
+        const stepTime = Date.parse(step.at || "");
+        for (const row of rows) {
+          if (used.has(row)) continue;
+          const rowIn = (num(row.in) || 0) + (num(row.cache_read) || 0) + (num(row.cache_write) || 0);
+          if (rowIn !== stepIn) continue;
+          if ((num(row.out) || 0) !== stepOut) continue;
+          if (!modelMatches(rawModel, row)) continue;
+          const rowStart = Date.parse(row.t || "");
+          if (!Number.isFinite(rowStart) || !Number.isFinite(stepTime)) continue;
+          const ms = num(row.ms) || 0;
+          const dt = Math.min(Math.abs(stepTime - (rowStart + ms)), Math.abs(stepTime - rowStart));
+          if (dt > 180000) continue;
+          if (!best || dt < best.dt) best = { row, dt };
         }
-        if (best) {
-          used.add(best.row);
-          const row = best.row;
-          const costValue = num(row.cost);
-          const name = preferredModelName(rawModel, row);
-          if (row.priced === false || costValue === null) {
-            unpricedSteps += 1;
-            addModel(name, 0, tokens, true);
-          } else {
-            magpieCost += costValue;
-            pricedSteps += 1;
-            addModel(name, costValue, tokens, false);
-          }
+        if (best) matchedRow = best.row;
+      }
+
+      const price = lookupPrice(config.models, rawModel);
+      if (matchedRow) {
+        used.add(matchedRow);
+        const costValue = num(matchedRow.cost);
+        const name = preferredModelName(rawModel, matchedRow);
+        if (matchedRow.priced !== false && costValue !== null) {
+          magpieUsd += costValue;
+          magpieSteps += 1;
+          addModel(name, costValue, tokens, false);
+          continue;
+        }
+        if (price) {
+          const usd = (inputOther * price.input + cacheRead * price.cacheRead + cacheCreation * price.cacheWrite + stepOut * price.output) / 1e6;
+          tableUsd += usd;
+          tableSteps += 1;
+          addModel(name, usd, tokens, false);
         } else {
-          unmatchedMagpie += 1;
-          addModel(preferredModelName(rawModel, null), 0, tokens, false);
+          unpricedSteps += 1;
+          addModel(name, 0, tokens, true);
         }
         continue;
       }
-      const stepCost = (inputOther * PRICE_INPUT + cacheRead * PRICE_CACHE_READ + cacheCreation * PRICE_CACHE_CREATION + stepOut * PRICE_OUTPUT) / 1e6;
-      fallbackCost += stepCost;
-      fallbackSteps += 1;
-      addModel(preferredModelName(rawModel, null), stepCost, tokens, false);
+
+      const name = matchedRow ? preferredModelName(rawModel, matchedRow) : modelNameOf(rawModel);
+      if (price) {
+        const usd = (inputOther * price.input + cacheRead * price.cacheRead + cacheCreation * price.cacheWrite + stepOut * price.output) / 1e6;
+        tableUsd += usd;
+        tableSteps += 1;
+        addModel(name, usd, tokens, false);
+      } else {
+        unpricedSteps += 1;
+        addModel(name, 0, tokens, true);
+      }
     }
-    const totalCost = magpieCost + fallbackCost;
-    const hasCostValue = totalCost > 0 || pricedSteps > 0 || fallbackSteps > 0;
-    if (!hasCostValue && unpricedSteps === 0) return null;
-    const models = Array.from(modelMap.values()).sort((a, b) => (b.cost - a.cost) || (b.tokens - a.tokens));
+    const pricedSteps = magpieSteps + tableSteps;
+    if (pricedSteps === 0 && unpricedSteps === 0) return null;
+    const totalCny = (magpieUsd + tableUsd) * fx;
     const fmt = (value) => (value >= 100 ? value.toFixed(1) : value >= 1 ? value.toFixed(2) : value >= 0.01 ? value.toFixed(3) : value.toFixed(4));
     let text = "未计价";
-    if (hasCostValue) text = `≈¥${fmt(totalCost)}${unpricedSteps > 0 ? "+" : ""}`;
+    if (pricedSteps > 0) text = `≈¥${fmt(totalCny)}${unpricedSteps > 0 ? "+" : ""}`;
+    const models = Array.from(modelMap.values()).sort((a, b) => (b.usd - a.usd) || (b.tokens - a.tokens));
     const lines = [];
-    if (pricedSteps > 0) lines.push(`Magpie 逐次费用合计 ≈¥${fmt(magpieCost)}（${pricedSteps} 次已计价）`);
-    if (fallbackSteps > 0) lines.push(`非 Magpie 模型按 K3 参考单价估算 ≈¥${fmt(fallbackCost)}（${fallbackSteps} 次）`);
+    if (magpieSteps > 0) lines.push(`本地 Magpie 实际费用 ≈¥${fmt(magpieUsd * fx)}（${magpieSteps} 次已计价；USD→CNY 汇率 ${fx}）`);
+    if (tableSteps > 0) lines.push(`按模型单价表估算 ≈¥${fmt(tableUsd * fx)}（${tableSteps} 次已计价；USD→CNY 汇率 ${fx}）`);
     for (const item of models.slice(0, 8)) {
-      if (item.cost <= 0 && !item.unpriced) continue;
-      lines.push(`${item.name}：${item.unpriced && item.cost <= 0 ? "未计价" : `≈¥${fmt(item.cost)}`}（${item.calls} 次）`);
+      if (item.unpriced === item.calls) {
+        lines.push(`${item.name}：未计价（${item.calls} 次）`);
+      } else if (item.unpriced > 0) {
+        lines.push(`${item.name}：≈¥${fmt(item.usd * fx)}（${item.calls - item.unpriced} 次已计价，${item.unpriced} 次未计价）`);
+      } else {
+        lines.push(`${item.name}：≈¥${fmt(item.usd * fx)}（${item.calls} 次）`);
+      }
     }
-    if (unpricedSteps > 0) lines.push(`另有 ${unpricedSteps} 次调用未计价（订阅/套餐）`);
-    if (unmatchedMagpie > 0) lines.push(`${unmatchedMagpie} 步未匹配到本地 Magpie 请求记录${magpieReady ? "" : "（Magpie 不可用或尚未加载）"}`);
-    lines.push("金额按本地 Magpie 记录的各模型单价换算，仅供参考");
+    if (unpricedSteps > 0) lines.push(`其中 ${unpricedSteps} 次调用没有已知价格，未计价`);
+    lines.push("单价可在 设置 → 插件 → KimiCode+ → Tokmon 状态栏 → 设置 中编辑；有本地 Magpie 时已匹配调用优先采用实际费用，其余按单价表估算（USD / 百万 token）");
     return { text, title: lines.join("\n") };
   }
 
@@ -1207,6 +1297,12 @@ function createBar(ctx, container, getSettings) {
   }
   document.addEventListener("visibilitychange", onVisibility);
 
+  function onPrices(event) {
+    priceConfig = normalizePriceConfig(event && event.detail);
+    render();
+  }
+  globalThis.addEventListener?.(PRICES_EVENT, onPrices);
+
   /* ── 启动 ─────────────────────────────────────────────── */
   function applySettings(next) {
     settings = normalizeSettings(next);
@@ -1223,6 +1319,7 @@ function createBar(ctx, container, getSettings) {
     clearTimeout(resizeTimer);
     window.removeEventListener("resize", onResize);
     document.removeEventListener("visibilitychange", onVisibility);
+    globalThis.removeEventListener?.(PRICES_EVENT, onPrices);
     try { resizeObserver?.disconnect(); } catch { /* ignore */ }
     for (const controller of aborters) {
       try { controller.abort(); } catch { /* ignore */ }
@@ -1253,6 +1350,13 @@ function createBar(ctx, container, getSettings) {
   refreshMagpie();
   refreshTurns(state.sid, true);
   refreshBranch(currentCwd());
+  ctx.storage.get(PRICES_KEY)
+    .then((stored) => {
+      if (!alive) return;
+      priceConfig = normalizePriceConfig(stored);
+      render();
+    })
+    .catch(() => {});
   tickTimer = setInterval(tick, 1000);
   quotaTimer = setInterval(refreshQuota, QUOTA_REFRESH_MS);
   magpieTimer = setInterval(refreshMagpie, MAGPIE_REFRESH_MS);
