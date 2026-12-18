@@ -7,15 +7,38 @@ const PRICES_KEY = "npnvcy.afgfitmg.prices";
 const PRICES_EVENT = "tokmon-statusline:prices";
 
 const FX_DEFAULT = 7.2;
+const PEAK_FACTOR = 2;
+const PEAK_TYPES = new Set(["", "deepseek", "weekdays", "ollama"]);
+const CN_HOLIDAYS_2026 = new Set([
+  "01-01", "01-02", "01-03",
+  "02-15", "02-16", "02-17", "02-18", "02-19", "02-20", "02-21", "02-22", "02-23",
+  "04-04", "04-05", "04-06",
+  "05-01", "05-02", "05-03", "05-04", "05-05",
+  "06-19", "06-20", "06-21",
+  "09-25", "09-26", "09-27",
+  "10-01", "10-02", "10-03", "10-04", "10-05", "10-06", "10-07",
+]);
 const DEFAULT_PRICE_MODELS = {
   "k3.1-pro": { input: 2, cacheRead: 0.2, cacheWrite: 2, output: 10 },
   "kimi-k3.1-pro": { input: 2, cacheRead: 0.2, cacheWrite: 2, output: 10 },
   "k3": { input: 3, cacheRead: 0.3, cacheWrite: 3, output: 15 },
   "kimi-k3": { input: 3, cacheRead: 0.3, cacheWrite: 3, output: 15 },
-  "deepseek-v4.1-flash": { input: 0.15, cacheRead: 0.003, cacheWrite: 0, output: 0.6 },
+  "deepseek-v4.1-flash": { input: 0.15, cacheRead: 0.003, cacheWrite: 0, output: 0.6, peak: "deepseek" },
   "kimi-k2.6": { input: 0.95, cacheRead: 0.16, cacheWrite: 0, output: 4 },
   "kimi-k2.5": { input: 0.6, cacheRead: 0.1, cacheWrite: 0, output: 3 },
 };
+
+function isPeakAt(peak, timeMs) {
+  if (!peak || !PEAK_TYPES.has(peak) || peak === "" || !Number.isFinite(timeMs)) return false;
+  const d = new Date(timeMs);
+  const weekday = d.getUTCDay();
+  if (weekday === 0 || weekday === 6) return false;
+  const hour = d.getUTCHours();
+  if (peak === "ollama") return hour >= 12 && hour < 18;
+  if (!((hour >= 1 && hour < 4) || (hour >= 6 && hour < 10))) return false;
+  if (peak === "deepseek" && d.getUTCFullYear() === 2026 && CN_HOLIDAYS_2026.has(d.toISOString().slice(5, 10))) return false;
+  return true;
+}
 
 const DEFAULTS = {
   visible: true,
@@ -37,7 +60,7 @@ const ROWS = [
   ["quota", "官方额度条", "5 小时 / 每周 / 月度官方额度：6 格已用进度、百分比与重置倒计时（与 /usage 同源）。"],
   ["sessionTokens", "本会话 Token", "当前会话累计 token（输入 + 缓存读 + 缓存写 + 输出，仅主代理）。"],
   ["tps", "实时生成速度", "按 Magpie 口径取本会话已测速请求各自速度的中位数（tok/s）；空闲时保留最后值。"],
-  ["cost", "费用（按模型）", "有本地 Magpie 且匹配到实际请求时优先用 Magpie 实际费用；其余按下方模型单价表估算并换算人民币；没有单价的调用显示“未计价”。"],
+  ["cost", "费用（按模型）", "有本地 Magpie 且匹配到实际请求时优先用 Magpie 实际费用；其余按下方模型单价表估算（峰时按峰谷规则 ×2）并换算人民币；没有单价的调用显示“未计价”。"],
   ["model", "模型与思考强度", "当前会话使用的模型与思考强度。"],
   ["context", "上下文用量", "已用 / 窗口上限与百分比（含缓存读取，即下一轮的基础上下文）。"],
   ["permission", "权限模式", "当前会话的权限模式：YOLO / AUTO / MANUAL。"],
@@ -77,7 +100,8 @@ const STYLE = `
 .tkm-btn:disabled{opacity:.55;cursor:default}
 .tkm-btn-icon{width:26px;padding:0;color:var(--color-danger,#c64b52)}
 .tkm-price-table{overflow-x:auto}
-.tkm-price-grid{display:grid;grid-template-columns:minmax(120px,1.6fr) repeat(4,minmax(62px,1fr)) 26px;gap:6px;align-items:center;min-width:430px}
+.tkm-price-grid{display:grid;grid-template-columns:minmax(110px,1.5fr) repeat(4,minmax(56px,1fr)) minmax(92px,0.9fr) 26px;gap:6px;align-items:center;min-width:520px}
+.tkm-select{height:26px;padding:0 4px;border:1px solid var(--color-line,rgba(128,128,128,.28));border-radius:6px;background:var(--color-bg,transparent);color:var(--color-text,inherit);font:12px/1 var(--font-ui,system-ui,sans-serif);min-width:0;box-sizing:border-box}
 .tkm-price-grid-head{padding:0 2px 2px;font-size:11px;color:var(--color-text-secondary,var(--color-text-muted,#7a8190))}
 .tkm-price-grid-head span{white-space:nowrap}
 @media (max-width:480px){.tkm-row{flex-wrap:wrap;gap:8px 16px}}
@@ -99,11 +123,13 @@ function normalizePriceConfig(raw) {
   for (const [key, value] of Object.entries(srcModels)) {
     const name = String(key || "").trim().toLowerCase();
     if (!name || !value || typeof value !== "object") continue;
+    const peak = typeof value.peak === "string" && PEAK_TYPES.has(value.peak) ? value.peak : "";
     const price = {
       input: num0(value.input),
       cacheRead: num0(value.cacheRead),
       cacheWrite: num0(value.cacheWrite),
       output: num0(value.output),
+      peak,
     };
     if (price.input <= 0 && price.cacheRead <= 0 && price.cacheWrite <= 0 && price.output <= 0) continue;
     models[name] = price;
@@ -142,7 +168,43 @@ function solveLinearSystem(matrix, vector) {
   return m.map((row) => row[n]);
 }
 
-// 从 Magpie 已计价请求行反推每个模型的 USD / 百万 token 单价。
+// 拟合单个模型在一套峰谷规则下的基准（非峰时）单价；无法拟合返回 null。
+function fitModelPrice(list, peak) {
+  const scaled = list.map((item) => {
+    const factor = isPeakAt(peak, item.t) ? PEAK_FACTOR : 1;
+    return { x: item.x.map((value) => value * factor), y: item.y };
+  });
+  if (scaled.length < 3) return null;
+  const cols = [0, 1, 2, 3].filter((index) => scaled.some((item) => item.x[index] > 0));
+  if (cols.length < 2 || scaled.length < cols.length + 1) return null;
+  const scale = cols.map((index) => Math.sqrt(scaled.reduce((sum, item) => sum + item.x[index] * item.x[index], 0)));
+  if (scale.some((value) => !(value > 0))) return null;
+  const n = cols.length;
+  const matrix = Array.from({ length: n }, () => Array(n).fill(0));
+  const vector = Array(n).fill(0);
+  for (const item of scaled) {
+    const z = cols.map((index, idx) => item.x[index] / scale[idx]);
+    for (let i = 0; i < n; i += 1) {
+      vector[i] += z[i] * item.y;
+      for (let j = 0; j < n; j += 1) matrix[i][j] += z[i] * z[j];
+    }
+  }
+  const beta = solveLinearSystem(matrix, vector);
+  if (!beta) return null;
+  const prices = [0, 0, 0, 0];
+  cols.forEach((index, idx) => { prices[index] = beta[idx] / scale[idx]; });
+  if (prices.some((value) => !Number.isFinite(value) || value < 0)) return null;
+  let maxRel = 0;
+  for (const item of scaled) {
+    const predicted = item.x.reduce((sum, value, index) => sum + value * prices[index], 0);
+    const diff = Math.abs(predicted - item.y);
+    if (diff > Math.max(1e-7, item.y * 0.02)) return null;
+    maxRel = Math.max(maxRel, diff / Math.max(item.y, 1e-9));
+  }
+  return { prices, err: maxRel };
+}
+
+// 从 Magpie 已计价请求行反推每个模型的 USD / 百万 token 基准单价与峰谷规则。
 function deriveModelPrices(rows) {
   const groups = new Map();
   for (const row of rows) {
@@ -160,45 +222,25 @@ function deriveModelPrices(rows) {
     groups.get(key).push({
       x: [input / 1e6, cacheRead / 1e6, cacheWrite / 1e6, output / 1e6],
       y: cost,
+      t: Date.parse(row.t || ""),
     });
   }
   const result = {};
   for (const [key, list] of groups) {
     if (list.length < 3) continue;
-    const cols = [0, 1, 2, 3].filter((index) => list.some((item) => item.x[index] > 0));
-    if (cols.length < 2 || list.length < cols.length + 1) continue;
-    const scale = cols.map((index) => Math.sqrt(list.reduce((sum, item) => sum + item.x[index] * item.x[index], 0)));
-    if (scale.some((value) => !(value > 0))) continue;
-    const n = cols.length;
-    const matrix = Array.from({ length: n }, () => Array(n).fill(0));
-    const vector = Array(n).fill(0);
-    for (const item of list) {
-      const z = cols.map((index, idx) => item.x[index] / scale[idx]);
-      for (let i = 0; i < n; i += 1) {
-        vector[i] += z[i] * item.y;
-        for (let j = 0; j < n; j += 1) matrix[i][j] += z[i] * z[j];
-      }
+    let best = null;
+    for (const peak of ["", "deepseek", "weekdays", "ollama"]) {
+      const fit = fitModelPrice(list, peak);
+      if (fit && (!best || fit.err < best.err - 1e-9)) best = { ...fit, peak };
     }
-    const beta = solveLinearSystem(matrix, vector);
-    if (!beta) continue;
-    const prices = [0, 0, 0, 0];
-    cols.forEach((index, idx) => { prices[index] = beta[idx] / scale[idx]; });
-    if (prices.some((value) => !Number.isFinite(value) || value < 0)) continue;
-    let valid = true;
-    for (const item of list) {
-      const predicted = item.x.reduce((sum, value, index) => sum + value * prices[index], 0);
-      if (Math.abs(predicted - item.y) > Math.max(1e-7, item.y * 0.02)) {
-        valid = false;
-        break;
-      }
-    }
-    if (!valid) continue;
+    if (!best) continue;
     const clean = (value) => Number(value.toFixed(6));
     const price = {
-      input: clean(prices[0]),
-      cacheRead: clean(prices[1]),
-      cacheWrite: clean(prices[2]),
-      output: clean(prices[3]),
+      input: clean(best.prices[0]),
+      cacheRead: clean(best.prices[1]),
+      cacheWrite: clean(best.prices[2]),
+      output: clean(best.prices[3]),
+      peak: best.peak,
     };
     if (price.input <= 0 && price.cacheRead <= 0 && price.cacheWrite <= 0 && price.output <= 0) continue;
     result[key] = price;
@@ -354,6 +396,7 @@ export async function renderSettings(ctx, element) {
         cacheRead: num0(row.cacheRead),
         cacheWrite: num0(row.cacheWrite),
         output: num0(row.output),
+        peak: String(row.peak || ""),
       };
       if (price.input <= 0 && price.cacheRead <= 0 && price.cacheWrite <= 0 && price.output <= 0) continue;
       models[name] = price;
@@ -382,7 +425,7 @@ export async function renderSettings(ctx, element) {
 
   const priceTable = make("div", "tkm-price-table");
   const gridHead = make("div", "tkm-price-grid tkm-price-grid-head");
-  for (const [label, title] of [["模型", "模型名或末段名，如 k3.1-pro"], ["输入", "输入（未命中缓存）单价"], ["缓存读", "缓存读取单价"], ["缓存写", "缓存写入单价"], ["输出", "输出单价"], ["", "删除"]]) {
+  for (const [label, title] of [["模型", "模型名或末段名，如 k3.1-pro"], ["输入", "输入（未命中缓存）非峰时单价"], ["缓存读", "缓存读取非峰时单价"], ["缓存写", "缓存写入非峰时单价"], ["输出", "输出非峰时单价"], ["峰谷", "基准价为非峰时价，峰时 ×2：DeepSeek = 北京时间周一至周五 09–12、14–18（中国法定节假日除外）；工作日峰谷不排除节假日；Ollama = UTC 周一至周五 12–18"], ["", "删除"]]) {
     const cell = make("span", "", label);
     if (title) cell.title = title;
     gridHead.appendChild(cell);
@@ -410,6 +453,20 @@ export async function renderSettings(ctx, element) {
         input.addEventListener("change", () => { void persistPrices(); });
         line.appendChild(input);
       }
+      const peakSelect = make("select", "tkm-select");
+      const peakOptions = [["", "无"], ["deepseek", "DeepSeek"], ["weekdays", "工作日"], ["ollama", "Ollama"]];
+      for (const [value, label] of peakOptions) {
+        const option = make("option", "", label);
+        option.value = value;
+        peakSelect.appendChild(option);
+      }
+      peakSelect.value = row.peak || "";
+      peakSelect.setAttribute("aria-label", "峰谷价规则");
+      peakSelect.addEventListener("change", () => {
+        row.peak = peakSelect.value;
+        void persistPrices();
+      });
+      line.appendChild(peakSelect);
       const remove = make("button", "tkm-btn tkm-btn-icon", "×");
       remove.type = "button";
       remove.title = "删除该模型单价";
@@ -427,7 +484,7 @@ export async function renderSettings(ctx, element) {
   const priceHead = make("div", "tkm-section-head");
   priceHead.append(
     make("strong", "", "模型单价表"),
-    make("span", "", "单位 USD / 百万 token；有本地 Magpie 且匹配到实际请求时优先采用 Magpie 实际费用，其余步骤按本表单价估算并乘以汇率显示为 ¥。初始数据取自本地 Magpie（models.dev 价格目录）；没有单价的模型记为“未计价”，可按需添加或修改。"),
+    make("span", "", "单位 USD / 百万 token（基准价 = 非峰时价）；有本地 Magpie 且匹配到实际请求时优先采用 Magpie 实际费用，其余步骤按本表单价估算并乘以汇率显示为 ¥。峰谷列可选 DeepSeek（北京时间工作日 09–12、14–18，法定节假日除外，峰时 ×2）、工作日（不排除节假日）或 Ollama（UTC 工作日 12–18，峰时 ×2）；没有单价的模型记为“未计价”，可按需添加或修改。"),
   );
 
   const tools = make("div", "tkm-price-tools");
@@ -448,7 +505,7 @@ export async function renderSettings(ctx, element) {
   const addBtn = make("button", "tkm-btn", "+ 添加模型");
   addBtn.type = "button";
   addBtn.addEventListener("click", () => {
-    priceRows.push({ model: "", input: "", cacheRead: "", cacheWrite: "", output: "" });
+    priceRows.push({ model: "", input: "", cacheRead: "", cacheWrite: "", output: "", peak: "" });
     rebuildPriceTable();
     const inputs = priceTable.querySelectorAll('input[type="text"]');
     if (inputs.length) inputs[inputs.length - 1].focus();
@@ -471,7 +528,7 @@ export async function renderSettings(ctx, element) {
       for (const key of keys) {
         let row = priceRows.find((item) => String(item.model || "").trim().toLowerCase() === key);
         if (!row) {
-          row = { model: key, input: "", cacheRead: "", cacheWrite: "", output: "" };
+          row = { model: key, input: "", cacheRead: "", cacheWrite: "", output: "", peak: "" };
           priceRows.push(row);
         }
         const price = derived[key];
@@ -480,6 +537,7 @@ export async function renderSettings(ctx, element) {
         if (price.cacheWrite > 0) row.cacheWrite = formatPriceInput(price.cacheWrite);
         else if (!(num0(row.cacheWrite) > 0)) row.cacheWrite = "0";
         row.output = formatPriceInput(price.output);
+        row.peak = price.peak || "";
       }
       rebuildPriceTable();
       await persistPrices();
@@ -503,6 +561,7 @@ export async function renderSettings(ctx, element) {
       cacheRead: formatPriceInput(price.cacheRead),
       cacheWrite: formatPriceInput(price.cacheWrite),
       output: formatPriceInput(price.output),
+      peak: price.peak || "",
     }));
     fxInput.value = String(priceFx);
     rebuildPriceTable();
@@ -546,6 +605,7 @@ export async function renderSettings(ctx, element) {
         cacheRead: formatPriceInput(price.cacheRead),
         cacheWrite: formatPriceInput(price.cacheWrite),
         output: formatPriceInput(price.output),
+        peak: price.peak || "",
       }));
       fxInput.value = String(priceFx);
       rebuildPriceTable();
@@ -561,6 +621,7 @@ export async function renderSettings(ctx, element) {
         cacheRead: formatPriceInput(price.cacheRead),
         cacheWrite: formatPriceInput(price.cacheWrite),
         output: formatPriceInput(price.output),
+        peak: price.peak || "",
       }));
       fxInput.value = String(priceFx);
       rebuildPriceTable();

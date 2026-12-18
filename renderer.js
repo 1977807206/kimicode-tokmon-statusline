@@ -18,15 +18,39 @@ const QUOTA_TIMEOUT_MS = 32_000;
 // 内置模型单价（USD / 百万 token），初始值取自本地 Magpie 内置 models.dev 目录与实际用量记录；
 // 可在插件设置页编辑，或从本地 Magpie 调用记录重新推算。没有单价的调用记为未计价。
 const FX_DEFAULT = 7.2;
+const PEAK_FACTOR = 2;
+const PEAK_TYPES = new Set(["", "deepseek", "weekdays", "ollama"]);
+// 中国法定节假日（与 Magpie 内置的 2026 年列表一致）；缺省年份不排除节假日。
+const CN_HOLIDAYS_2026 = new Set([
+  "01-01", "01-02", "01-03",
+  "02-15", "02-16", "02-17", "02-18", "02-19", "02-20", "02-21", "02-22", "02-23",
+  "04-04", "04-05", "04-06",
+  "05-01", "05-02", "05-03", "05-04", "05-05",
+  "06-19", "06-20", "06-21",
+  "09-25", "09-26", "09-27",
+  "10-01", "10-02", "10-03", "10-04", "10-05", "10-06", "10-07",
+]);
 const DEFAULT_PRICE_MODELS = {
   "k3.1-pro": { input: 2, cacheRead: 0.2, cacheWrite: 2, output: 10 },
   "kimi-k3.1-pro": { input: 2, cacheRead: 0.2, cacheWrite: 2, output: 10 },
   "k3": { input: 3, cacheRead: 0.3, cacheWrite: 3, output: 15 },
   "kimi-k3": { input: 3, cacheRead: 0.3, cacheWrite: 3, output: 15 },
-  "deepseek-v4.1-flash": { input: 0.15, cacheRead: 0.003, cacheWrite: 0, output: 0.6 },
+  "deepseek-v4.1-flash": { input: 0.15, cacheRead: 0.003, cacheWrite: 0, output: 0.6, peak: "deepseek" },
   "kimi-k2.6": { input: 0.95, cacheRead: 0.16, cacheWrite: 0, output: 4 },
   "kimi-k2.5": { input: 0.6, cacheRead: 0.1, cacheWrite: 0, output: 3 },
 };
+
+function isPeakAt(peak, timeMs) {
+  if (!peak || !PEAK_TYPES.has(peak) || peak === "" || !Number.isFinite(timeMs)) return false;
+  const d = new Date(timeMs);
+  const weekday = d.getUTCDay();
+  if (weekday === 0 || weekday === 6) return false;
+  const hour = d.getUTCHours();
+  if (peak === "ollama") return hour >= 12 && hour < 18;
+  if (!((hour >= 1 && hour < 4) || (hour >= 6 && hour < 10))) return false;
+  if (peak === "deepseek" && d.getUTCFullYear() === 2026 && CN_HOLIDAYS_2026.has(d.toISOString().slice(5, 10))) return false;
+  return true;
+}
 
 function num0(value) {
   const n = Number(value);
@@ -44,11 +68,13 @@ function normalizePriceConfig(raw) {
   for (const [key, value] of Object.entries(srcModels)) {
     const name = String(key || "").trim().toLowerCase();
     if (!name || !value || typeof value !== "object") continue;
+    const peak = typeof value.peak === "string" && PEAK_TYPES.has(value.peak) ? value.peak : "";
     const price = {
       input: num0(value.input),
       cacheRead: num0(value.cacheRead),
       cacheWrite: num0(value.cacheWrite),
       output: num0(value.output),
+      peak,
     };
     if (price.input <= 0 && price.cacheRead <= 0 && price.cacheWrite <= 0 && price.output <= 0) continue;
     models[name] = price;
@@ -705,6 +731,11 @@ function createBar(ctx, container, getSettings) {
     if (!Array.isArray(main) || !main.length) return null;
     const config = normalizePriceConfig(priceConfig);
     const fx = config.fx;
+    const estimateUsd = (price, step, inputOther, cacheRead, cacheCreation, stepOut) => {
+      const stepMs = Date.parse(step.at || "");
+      const factor = price.peak && isPeakAt(price.peak, stepMs) ? PEAK_FACTOR : 1;
+      return (inputOther * price.input + cacheRead * price.cacheRead + cacheCreation * price.cacheWrite + stepOut * price.output) * factor / 1e6;
+    };
     const rows = Array.isArray(state.magpieRows) ? state.magpieRows.filter((row) => row && typeof row === "object") : [];
     const used = new Set();
     const modelMap = new Map();
@@ -768,7 +799,7 @@ function createBar(ctx, container, getSettings) {
           continue;
         }
         if (price) {
-          const usd = (inputOther * price.input + cacheRead * price.cacheRead + cacheCreation * price.cacheWrite + stepOut * price.output) / 1e6;
+          const usd = estimateUsd(price, step, inputOther, cacheRead, cacheCreation, stepOut);
           tableUsd += usd;
           tableSteps += 1;
           addModel(name, usd, tokens, false);
@@ -781,7 +812,7 @@ function createBar(ctx, container, getSettings) {
 
       const name = matchedRow ? preferredModelName(rawModel, matchedRow) : modelNameOf(rawModel);
       if (price) {
-        const usd = (inputOther * price.input + cacheRead * price.cacheRead + cacheCreation * price.cacheWrite + stepOut * price.output) / 1e6;
+        const usd = estimateUsd(price, step, inputOther, cacheRead, cacheCreation, stepOut);
         tableUsd += usd;
         tableSteps += 1;
         addModel(name, usd, tokens, false);
@@ -810,7 +841,7 @@ function createBar(ctx, container, getSettings) {
       }
     }
     if (unpricedSteps > 0) lines.push(`其中 ${unpricedSteps} 次调用没有已知价格，未计价`);
-    lines.push("单价可在 设置 → 插件 → KimiCode+ → Tokmon 状态栏 → 设置 中编辑；有本地 Magpie 时已匹配调用优先采用实际费用，其余按单价表估算（USD / 百万 token）");
+    lines.push("单价可在 设置 → 插件 → KimiCode+ → Tokmon 状态栏 → 设置 中编辑；有本地 Magpie 时已匹配调用优先采用实际费用，其余按单价表估算（USD / 百万 token，峰时按峰谷规则 ×2）");
     return { text, title: lines.join("\n") };
   }
 
