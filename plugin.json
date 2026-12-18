@@ -1,0 +1,31 @@
+{
+  "id": "local.tokmon-statusline",
+  "name": "Tokmon 状态栏",
+  "version": "1.1.6",
+  "apiVersion": 2,
+  "minCoreVersion": "0.2.24",
+  "description": "移植自 kimi-quota-statusline：在 Kimi Code Desktop 对话输入框下方显示官方额度、本会话 token / TPS、模型上下文与权限状态；金额优先按本地 Magpie 各模型逐次费用汇总，各项内容可在设置里单独开关。",
+  "author": "1977807206（桌面移植；上游 OrderG-X/kimi-quota-statusline）",
+  "license": "MIT",
+  "hostVersions": [
+    "1.*"
+  ],
+  "entry": {
+    "renderer": "renderer.js",
+    "settings": "settings.js"
+  },
+  "capabilities": [
+    "metrics:read",
+    "ui:floating",
+    "ui:settings",
+    "workspace:read",
+    "storage",
+    "net:127.0.0.1",
+    "net:localhost"
+  ],
+  "upstream": {
+    "repo": "OrderG-X/kimi-quota-statusline",
+    "commit": "9c51fe10f4a8a095e337b0ea5df294bc5ab68fe6",
+    "license": "MIT"
+  }
+}

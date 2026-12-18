@@ -1,0 +1,22 @@
+Tokmon 状态栏 · 来源与版权声明
+================================
+
+本插件（KimiCode+ 桌面版 Tokmon 状态栏）是对以下开源项目的移植与适配：
+
+  项目名称：kimi-quota-statusline
+  作者：OrderG-X（版权所有 Copyright (c) 2026 guo）
+  仓库地址：https://github.com/OrderG-X/kimi-quota-statusline
+  许可证：MIT License
+  适配基线：commit 9c51fe10f4a8a095e337b0ea5df294bc5ab68fe6（main）
+
+上游项目是一个面向 Kimi Code CLI 的状态栏插件，提供 5h / 7d / 月官方额度条、
+本会话 Token 与实时 TPS、权限模式、模型·思考强度、Git 分支、项目目录等状态段。
+本移植保留了它的状态栏形态、额度条 6 格进度与绿/黄/红阈值、TPS 口径与信息结构，
+并针对 Kimi Code Desktop 与 KimiCode+ 插件运行时重写了数据获取、界面挂载与设置页：
+
+  - 从 CLI 的 statusline 命令改为 KimiCode+ 插件（apiVersion 2，ui:floating / ui:settings）
+  - 数据来源改为 KimiCode+ 核心接口与官方前端状态（quota.balances、cache.turns、pinia stores 等）
+  - 费用段改为读取本地 Magpie 使用记录按模型汇总（非 Magpie 模型按 K3 单价估算）
+  - 新增上下文四档配色、英文权限模式标签、工作区/会话名显示、元素分隔竖线与设置项开关
+
+本目录中的 LICENSE 同时保留了上游 MIT 版权声明与本移植的 MIT 声明。
