@@ -38,6 +38,8 @@ const DEFAULT_PRICE_MODELS = {
   "deepseek-v4.1-flash": { input: 0.15, cacheRead: 0.003, cacheWrite: 0, output: 0.6, peak: "deepseek" },
   "kimi-k2.6": { input: 0.95, cacheRead: 0.16, cacheWrite: 0, output: 4 },
   "kimi-k2.5": { input: 0.6, cacheRead: 0.1, cacheWrite: 0, output: 3 },
+  "kimi-for-coding": { input: 1.8056, cacheRead: 0.1806, cacheWrite: 0, output: 3.1481 },
+  "kimi-k2.8-preview": { input: 1.8056, cacheRead: 0.1806, cacheWrite: 0, output: 3.1481 },
 };
 
 function isPeakAt(peak, timeMs) {
@@ -68,6 +70,20 @@ function normalizePriceConfig(raw) {
   for (const [key, value] of Object.entries(srcModels)) {
     const name = String(key || "").trim().toLowerCase();
     if (!name || !value || typeof value !== "object") continue;
+    const peak = typeof value.peak === "string" && PEAK_TYPES.has(value.peak) ? value.peak : "";
+    const price = {
+      input: num0(value.input),
+      cacheRead: num0(value.cacheRead),
+      cacheWrite: num0(value.cacheWrite),
+      output: num0(value.output),
+      peak,
+    };
+    if (price.input <= 0 && price.cacheRead <= 0 && price.cacheWrite <= 0 && price.output <= 0) continue;
+    models[name] = price;
+  }
+  for (const [key, value] of Object.entries(DEFAULT_PRICE_MODELS)) {
+    const name = String(key || "").trim().toLowerCase();
+    if (!name || models[name] || !value || typeof value !== "object") continue;
     const peak = typeof value.peak === "string" && PEAK_TYPES.has(value.peak) ? value.peak : "";
     const price = {
       input: num0(value.input),
@@ -533,6 +549,8 @@ function createBar(ctx, container, getSettings) {
     sid: "",
     turns: null,
     turnsSid: "",
+    turnsComplete: false,
+    turnsTruncated: false,
     turnsFetchedAt: 0,
     balanceQuota: { five: null, week: null, month: null, observedAt: 0 },
     summaryQuota: { five: null, week: null, month: null },
@@ -585,19 +603,41 @@ function createBar(ctx, container, getSettings) {
     });
   }
 
+  const MAGPIE_PAGE_LIMIT = 500;
+  const MAGPIE_MAX_PAGES = 24;
   function refreshMagpie() {
     if (!alive || magpieBusy) return;
     magpieBusy = true;
     const base = String(state.magpieBaseUrl || "http://127.0.0.1:3425").replace(/\/+$/, "");
-    const url = `${base}/v1/magpie/usage/requests?period=7d&limit=500`;
-    netFetch(url, { method: "GET" }, 15000)
-      .then((res) => {
+    const collected = [];
+    const fetchPage = (offset) =>
+      netFetch(`${base}/v1/magpie/usage/requests?period=7d&limit=${MAGPIE_PAGE_LIMIT}&offset=${offset}`, { method: "GET" }, 15000)
+        .then((res) => {
+          if (!alive) return collected;
+          if (!res || res.status !== 200) throw new Error(`HTTP ${res && res.status}`);
+          let data = null;
+          try { data = JSON.parse(res.body || ""); } catch { throw new Error("Magpie 返回不是有效 JSON"); }
+          const rows = Array.isArray(data && data.rows) ? data.rows : [];
+          collected.push(...rows);
+          const pages = offset / MAGPIE_PAGE_LIMIT + 1;
+          if (rows.length < MAGPIE_PAGE_LIMIT || pages >= MAGPIE_MAX_PAGES) return collected;
+          return fetchPage(offset + MAGPIE_PAGE_LIMIT);
+        });
+    fetchPage(0)
+      .then((rows) => {
         if (!alive) return;
-        if (!res || res.status !== 200) throw new Error(`HTTP ${res && res.status}`);
-        let data = null;
-        try { data = JSON.parse(res.body || ""); } catch { throw new Error("Magpie 返回不是有效 JSON"); }
-        const rows = Array.isArray(data && data.rows) ? data.rows : [];
-        state.magpieRows = rows;
+        const seen = new Set();
+        const deduped = [];
+        for (const row of rows) {
+          if (!row || typeof row !== "object") continue;
+          const key = row.route_id;
+          if (key !== undefined && key !== null) {
+            if (seen.has(key)) continue;
+            seen.add(key);
+          }
+          deduped.push(row);
+        }
+        state.magpieRows = deduped;
         state.magpieLoadedAt = Date.now();
         state.magpieFailed = false;
         clearError("magpie.requests");
@@ -623,22 +663,89 @@ function createBar(ctx, container, getSettings) {
   }
 
   /* ── 取数 ─────────────────────────────────────────────── */
+  const TURNS_PAGE_LIMIT = 100;
+  const TURNS_MAX_PAGES = 60;
+  function fetchTurnsPage(sid, before) {
+    const params = before ? { id: sid, limit: TURNS_PAGE_LIMIT, before } : { id: sid, limit: TURNS_PAGE_LIMIT };
+    return request("cache.turns", params, 8000);
+  }
+
+  // 首次加载某会话时从最新页不断向前翻页，取完整段会话（返回升序 steps）
+  function fetchAllTurns(sid) {
+    const collected = [];
+    let pages = 0;
+    const fetchOlder = (before) => fetchTurnsPage(sid, before).then((page) => {
+      if (!Array.isArray(page) || !page.length) return { steps: collected, truncated: false };
+      collected.unshift(...page);
+      pages += 1;
+      if (page.length < TURNS_PAGE_LIMIT) return { steps: collected, truncated: false };
+      const oldest = page[0] && page[0].at;
+      if (!oldest || oldest === before) return { steps: collected, truncated: false };
+      if (pages >= TURNS_MAX_PAGES) return { steps: collected, truncated: true };
+      return fetchOlder(oldest);
+    });
+    return fetchOlder("");
+  }
+
+  function mergeTurnsPage(existing, page) {
+    const seen = new Set();
+    for (const step of existing) {
+      if (step && step.stepId) seen.add(step.stepId);
+    }
+    const merged = existing.slice();
+    let added = 0;
+    for (const step of page) {
+      if (!step || !step.stepId || seen.has(step.stepId)) continue;
+      seen.add(step.stepId);
+      merged.push(step);
+      added += 1;
+    }
+    if (added) merged.sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")));
+    return { merged, added };
+  }
+
+  function fullLoadTurns(sid) {
+    return fetchAllTurns(sid).then(({ steps, truncated }) => {
+      if (!alive || state.sid !== sid) return;
+      state.turns = steps;
+      state.turnsSid = sid;
+      state.turnsComplete = true;
+      state.turnsTruncated = truncated;
+      state.turnsFetchedAt = Date.now();
+      clearError("cache.turns");
+      render();
+    });
+  }
+
+  function incrementalTurns(sid) {
+    return fetchTurnsPage(sid).then((page) => {
+      if (!alive || state.sid !== sid) return;
+      if (!Array.isArray(page) || !page.length) {
+        state.turnsFetchedAt = Date.now();
+        render();
+        return;
+      }
+      const existing = Array.isArray(state.turns) ? state.turns : [];
+      const { merged, added } = mergeTurnsPage(existing, page);
+      const oldestPageAt = page[0] && page[0].at;
+      const newestExistingAt = existing.length ? existing[existing.length - 1].at : "";
+      const gapped = added >= page.length && page.length >= TURNS_PAGE_LIMIT
+        && oldestPageAt && newestExistingAt && String(oldestPageAt) > String(newestExistingAt);
+      if (gapped) return fullLoadTurns(sid);
+      state.turns = merged;
+      state.turnsFetchedAt = Date.now();
+      clearError("cache.turns");
+      render();
+    });
+  }
+
   function refreshTurns(sid, force) {
     if (!alive || !sid) return;
     if (turnsBusy) return;
     if (!force && state.turnsSid === sid && Date.now() - state.turnsFetchedAt < TURNS_REFRESH_MS - 50) return;
     turnsBusy = true;
-    request("cache.turns", { id: sid, limit: 100 }, 8000)
-      .then((turns) => {
-        if (!alive || state.sid !== sid) return;
-        if (Array.isArray(turns)) {
-          state.turns = turns;
-          state.turnsSid = sid;
-          state.turnsFetchedAt = Date.now();
-          clearError("cache.turns");
-          render();
-        }
-      })
+    const sameSession = state.turnsSid === sid && Array.isArray(state.turns) && state.turnsComplete;
+    (sameSession ? incrementalTurns(sid) : fullLoadTurns(sid))
       .catch((error) => noteError("cache.turns", error))
       .finally(() => { turnsBusy = false; });
   }
@@ -727,8 +834,58 @@ function createBar(ctx, container, getSettings) {
       .finally(() => { branchBusy = false; });
   }
 
-  function computeCost(main) {
-    if (!Array.isArray(main) || !main.length) return null;
+  function resolveMagpieSteps(steps) {
+    const rows = Array.isArray(state.magpieRows) ? state.magpieRows.filter((row) => row && typeof row === "object") : [];
+    const ready = state.magpieLoadedAt > 0;
+    const used = new Set();
+    const out = [];
+    for (const step of steps) {
+      if (!step || typeof step !== "object") { out.push({ step, row: null }); continue; }
+      const rawModel = String(step.model || "");
+      if (!ready || !rawModel.startsWith("magpie/")) { out.push({ step, row: null }); continue; }
+      const stepIn = (num(step.inputOther) || 0) + (num(step.inputCacheRead) || 0) + (num(step.inputCacheCreation) || 0);
+      const stepOut = num(step.output) || 0;
+      const stepTime = Date.parse(step.at || "");
+      let best = null;
+      for (const row of rows) {
+        if (used.has(row)) continue;
+        const rowIn = (num(row.in) || 0) + (num(row.cache_read) || 0) + (num(row.cache_write) || 0);
+        if (rowIn !== stepIn) continue;
+        if ((num(row.out) || 0) !== stepOut) continue;
+        if (!modelMatches(rawModel, row)) continue;
+        const rowStart = Date.parse(row.t || "");
+        if (!Number.isFinite(rowStart) || !Number.isFinite(stepTime)) continue;
+        const ms = num(row.ms) || 0;
+        const dt = Math.min(Math.abs(stepTime - (rowStart + ms)), Math.abs(stepTime - rowStart));
+        if (dt > 180000) continue;
+        if (!best || dt < best.dt) best = { row, dt };
+      }
+      if (best) { used.add(best.row); out.push({ step, row: best.row }); }
+      else out.push({ step, row: null });
+    }
+    return out;
+  }
+
+  // 已匹配到 Magpie 的行时，用其真实 in/cache_read/cache_write/out（Kimi Code 对部分路由不上报缓存）
+  function stepMetrics(step, row) {
+    if (row) {
+      return {
+        inputOther: num(row.in) || 0,
+        cacheRead: num(row.cache_read) || 0,
+        cacheCreation: num(row.cache_write) || 0,
+        output: num(row.out) || 0,
+      };
+    }
+    return {
+      inputOther: num(step.inputOther) || 0,
+      cacheRead: num(step.inputCacheRead) || 0,
+      cacheCreation: num(step.inputCacheCreation) || 0,
+      output: num(step.output) || 0,
+    };
+  }
+
+  function computeCost(resolvedList, subCount) {
+    if (!Array.isArray(resolvedList) || !resolvedList.length) return null;
     const config = normalizePriceConfig(priceConfig);
     const fx = config.fx;
     const estimateUsd = (price, step, inputOther, cacheRead, cacheCreation, stepOut) => {
@@ -736,15 +893,12 @@ function createBar(ctx, container, getSettings) {
       const factor = price.peak && isPeakAt(price.peak, stepMs) ? PEAK_FACTOR : 1;
       return (inputOther * price.input + cacheRead * price.cacheRead + cacheCreation * price.cacheWrite + stepOut * price.output) * factor / 1e6;
     };
-    const rows = Array.isArray(state.magpieRows) ? state.magpieRows.filter((row) => row && typeof row === "object") : [];
-    const used = new Set();
     const modelMap = new Map();
     let magpieUsd = 0;
     let magpieSteps = 0;
     let tableUsd = 0;
     let tableSteps = 0;
     let unpricedSteps = 0;
-    const magpieReady = state.magpieLoadedAt > 0;
     const addModel = (name, usd, tokens, unpriced) => {
       const key = name || "未知模型";
       let entry = modelMap.get(key);
@@ -757,49 +911,24 @@ function createBar(ctx, container, getSettings) {
       entry.calls += 1;
       if (unpriced) entry.unpriced += 1;
     };
-    for (const step of main) {
-      const inputOther = num(step.inputOther) || 0;
-      const cacheRead = num(step.inputCacheRead) || 0;
-      const cacheCreation = num(step.inputCacheCreation) || 0;
-      const stepOut = num(step.output) || 0;
-      const stepIn = inputOther + cacheRead + cacheCreation;
-      const tokens = stepIn + stepOut;
+    for (const item of resolvedList) {
+      const step = item.step;
+      const row = item.row;
+      const m = stepMetrics(step, row);
+      const tokens = m.inputOther + m.cacheRead + m.cacheCreation + m.output;
       const rawModel = String(step.model || "");
-      const isMagpie = rawModel.startsWith("magpie/");
-
-      let matchedRow = null;
-      if (isMagpie && magpieReady) {
-        let best = null;
-        const stepTime = Date.parse(step.at || "");
-        for (const row of rows) {
-          if (used.has(row)) continue;
-          const rowIn = (num(row.in) || 0) + (num(row.cache_read) || 0) + (num(row.cache_write) || 0);
-          if (rowIn !== stepIn) continue;
-          if ((num(row.out) || 0) !== stepOut) continue;
-          if (!modelMatches(rawModel, row)) continue;
-          const rowStart = Date.parse(row.t || "");
-          if (!Number.isFinite(rowStart) || !Number.isFinite(stepTime)) continue;
-          const ms = num(row.ms) || 0;
-          const dt = Math.min(Math.abs(stepTime - (rowStart + ms)), Math.abs(stepTime - rowStart));
-          if (dt > 180000) continue;
-          if (!best || dt < best.dt) best = { row, dt };
-        }
-        if (best) matchedRow = best.row;
-      }
-
       const price = lookupPrice(config.models, rawModel);
-      if (matchedRow) {
-        used.add(matchedRow);
-        const costValue = num(matchedRow.cost);
-        const name = preferredModelName(rawModel, matchedRow);
-        if (matchedRow.priced !== false && costValue !== null) {
+      if (row) {
+        const costValue = num(row.cost);
+        const name = preferredModelName(rawModel, row);
+        if (row.priced !== false && costValue !== null) {
           magpieUsd += costValue;
           magpieSteps += 1;
           addModel(name, costValue, tokens, false);
           continue;
         }
         if (price) {
-          const usd = estimateUsd(price, step, inputOther, cacheRead, cacheCreation, stepOut);
+          const usd = estimateUsd(price, step, m.inputOther, m.cacheRead, m.cacheCreation, m.output);
           tableUsd += usd;
           tableSteps += 1;
           addModel(name, usd, tokens, false);
@@ -809,10 +938,9 @@ function createBar(ctx, container, getSettings) {
         }
         continue;
       }
-
-      const name = matchedRow ? preferredModelName(rawModel, matchedRow) : modelNameOf(rawModel);
+      const name = modelNameOf(rawModel);
       if (price) {
-        const usd = estimateUsd(price, step, inputOther, cacheRead, cacheCreation, stepOut);
+        const usd = estimateUsd(price, step, m.inputOther, m.cacheRead, m.cacheCreation, m.output);
         tableUsd += usd;
         tableSteps += 1;
         addModel(name, usd, tokens, false);
@@ -841,6 +969,7 @@ function createBar(ctx, container, getSettings) {
       }
     }
     if (unpricedSteps > 0) lines.push(`其中 ${unpricedSteps} 次调用没有已知价格，未计价`);
+    if (subCount > 0) lines.push(`已计入子代理调用（${subCount} 次）`);
     lines.push("单价可在 设置 → 插件 → KimiCode+ → Tokmon 状态栏 → 设置 中编辑；有本地 Magpie 时已匹配调用优先采用实际费用，其余按单价表估算（USD / 百万 token，峰时按峰谷规则 ×2）");
     return { text, title: lines.join("\n") };
   }
@@ -1006,47 +1135,69 @@ function createBar(ctx, container, getSettings) {
 
     const turns = state.turns;
     let sessionTokens = null;
+    let sessionHit = null;
     let cost = null;
     let tps = null;
     if (Array.isArray(turns)) {
-      const main = turns.filter((step) => step && (!step.agent || step.agent === "main"));
+      const all = turns.filter((step) => step && typeof step === "object");
+      const main = all.filter((step) => !step.agent || step.agent === "main");
+      const subCount = all.length - main.length;
+      const resolved = resolveMagpieSteps(all);
       let inputOther = 0;
       let cacheRead = 0;
       let cacheCreation = 0;
       let output = 0;
-      for (const step of main) {
-        inputOther += num(step.inputOther) || 0;
-        cacheRead += num(step.inputCacheRead) || 0;
-        cacheCreation += num(step.inputCacheCreation) || 0;
-        output += num(step.output) || 0;
+      for (const item of resolved) {
+        const m = stepMetrics(item.step, item.row);
+        inputOther += m.inputOther;
+        cacheRead += m.cacheRead;
+        cacheCreation += m.cacheCreation;
+        output += m.output;
       }
       const total = inputOther + cacheRead + cacheCreation + output;
-      sessionTokens = {
-        text: `${compact(total)} tok`,
-        title: `本会话累计（最近 ${main.length} 步，仅主代理）：输入 ${Math.round(inputOther).toLocaleString("zh-CN")} · 缓存读 ${Math.round(cacheRead).toLocaleString("zh-CN")} · 缓存写 ${Math.round(cacheCreation).toLocaleString("zh-CN")} · 输出 ${Math.round(output).toLocaleString("zh-CN")}`,
-      };
-      cost = computeCost(main);
-      const valid = main.filter((step) => num(step.speed) !== null && num(step.speed) > 0);
-      let rate = null;
-      if (valid.length) {
-        const rates = [];
-        for (const step of valid) {
-          const speed = num(step.speed);
-          if (speed !== null && speed > 0) rates.push(speed);
-        }
-        if (rates.length) {
-          rates.sort((a, b) => a - b);
-          const mid = Math.floor(rates.length / 2);
-          rate = rates.length % 2 ? rates[mid] : (rates[mid - 1] + rates[mid]) / 2;
-        }
+      const inputTotal = inputOther + cacheRead + cacheCreation;
+      const hitPct = inputTotal > 0 ? (cacheRead / inputTotal) * 100 : null;
+      const hitRateText = hitPct !== null ? ` · 缓存命中率 ${hitPct.toFixed(1)}%` : "";
+      if (hitPct !== null) {
+        sessionHit = {
+          text: `${hitPct.toFixed(1)}%`,
+          title: `本会话缓存命中率 ${hitPct.toFixed(1)}%（缓存读 ${Math.round(cacheRead).toLocaleString("zh-CN")} ÷ 输入总量 ${Math.round(inputTotal).toLocaleString("zh-CN")}${subCount > 0 ? "，含子代理" : ""}）`,
+        };
       }
+      sessionTokens = {
+        text: `${compact(total)}`,
+        title: `本会话累计（共 ${all.length} 步${subCount > 0 ? `，含子代理 ${subCount} 步` : ""}${state.turnsTruncated ? "，已达翻页上限，更早步骤未计入" : ""}）：输入 ${Math.round(inputOther).toLocaleString("zh-CN")} · 缓存读 ${Math.round(cacheRead).toLocaleString("zh-CN")} · 缓存写 ${Math.round(cacheCreation).toLocaleString("zh-CN")} · 输出 ${Math.round(output).toLocaleString("zh-CN")}${hitRateText}`,
+      };
+      cost = computeCost(resolved, subCount);
+      const hasSpeed = (step) => {
+        const s = num(step.speed);
+        return s !== null && s > 0;
+      };
+      const medianSpeed = (list) => {
+        const rates = list.map((step) => num(step.speed)).filter((s) => s !== null && s > 0).sort((a, b) => a - b);
+        if (!rates.length) return null;
+        const mid = Math.floor(rates.length / 2);
+        return rates.length % 2 ? rates[mid] : (rates[mid - 1] + rates[mid]) / 2;
+      };
+      const isMainStep = (step) => !step.agent || step.agent === "main";
+      const TPS_WINDOW = 10;
+      const validMainAll = main.filter(hasSpeed);
+      const validSubAll = all.filter((step) => !isMainStep(step) && hasSpeed(step));
+      const validMain = validMainAll.slice(-TPS_WINDOW);
+      const validSub = validSubAll.slice(-TPS_WINDOW);
+      let rate = medianSpeed(validMain);
       if (rate === null && state.lastTps) rate = state.lastTps;
       if (rate !== null && Number.isFinite(rate) && rate > 0) {
         state.lastTps = rate;
-        const rateText = rate >= 100 ? rate.toFixed(0) : rate.toFixed(1);
+        const fmtRate = (v) => (v >= 100 ? v.toFixed(0) : v.toFixed(1));
+        const rateText = fmtRate(rate);
+        const subRate = medianSpeed(validSub);
+        const subText = validSub.length > 0 && subRate !== null
+          ? `；子代理最近 ${validSub.length} 次已测速请求中位数 ${fmtRate(subRate)} tok/s`
+          : "";
         tps = {
           text: `${rateText} tok/s`,
-          title: `实时生成速度：按 Magpie 口径取本会话 ${Math.max(1, valid.length)} 次已测速请求各自速度的中位数（${rateText} tok/s）${session && session.busy ? " · 正在生成" : " · 空闲保留最后值"}`,
+          title: `实时生成速度：按 Magpie 口径取最近 ${Math.max(1, validMain.length)} 次已测速请求各自速度的中位数（${rateText} tok/s）${subText}${session && session.busy ? " · 正在生成" : " · 空闲保留最后值"}`,
           busy: Boolean(session && session.busy),
         };
       }
@@ -1065,6 +1216,7 @@ function createBar(ctx, container, getSettings) {
         month: buildQuotaView("month"),
       },
       tokens: sessionTokens,
+      hit: sessionHit,
       cost,
       tps,
       background,
@@ -1139,7 +1291,7 @@ function createBar(ctx, container, getSettings) {
     }
 
     if (showTokens) {
-      setText(tokensEl, view.tokens.text);
+      setText(tokensEl, view.hit ? `${view.tokens.text}\u2003${view.hit.text}` : view.tokens.text);
       setTitle(tokensEl, view.tokens.title);
     }
     if (showCost) {

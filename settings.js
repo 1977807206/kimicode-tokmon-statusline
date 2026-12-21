@@ -26,6 +26,8 @@ const DEFAULT_PRICE_MODELS = {
   "deepseek-v4.1-flash": { input: 0.15, cacheRead: 0.003, cacheWrite: 0, output: 0.6, peak: "deepseek" },
   "kimi-k2.6": { input: 0.95, cacheRead: 0.16, cacheWrite: 0, output: 4 },
   "kimi-k2.5": { input: 0.6, cacheRead: 0.1, cacheWrite: 0, output: 3 },
+  "kimi-for-coding": { input: 1.8056, cacheRead: 0.1806, cacheWrite: 0, output: 3.1481 },
+  "kimi-k2.8-preview": { input: 1.8056, cacheRead: 0.1806, cacheWrite: 0, output: 3.1481 },
 };
 
 function isPeakAt(peak, timeMs) {
@@ -123,6 +125,20 @@ function normalizePriceConfig(raw) {
   for (const [key, value] of Object.entries(srcModels)) {
     const name = String(key || "").trim().toLowerCase();
     if (!name || !value || typeof value !== "object") continue;
+    const peak = typeof value.peak === "string" && PEAK_TYPES.has(value.peak) ? value.peak : "";
+    const price = {
+      input: num0(value.input),
+      cacheRead: num0(value.cacheRead),
+      cacheWrite: num0(value.cacheWrite),
+      output: num0(value.output),
+      peak,
+    };
+    if (price.input <= 0 && price.cacheRead <= 0 && price.cacheWrite <= 0 && price.output <= 0) continue;
+    models[name] = price;
+  }
+  for (const [key, value] of Object.entries(DEFAULT_PRICE_MODELS)) {
+    const name = String(key || "").trim().toLowerCase();
+    if (!name || models[name] || !value || typeof value !== "object") continue;
     const peak = typeof value.peak === "string" && PEAK_TYPES.has(value.peak) ? value.peak : "";
     const price = {
       input: num0(value.input),
