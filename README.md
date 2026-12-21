@@ -40,7 +40,7 @@
 要求：Kimi Code Desktop 1.x、KimiCode+ 0.2.24 及以上。
 
 1. 打开 Kimi Code「设置 → 插件 → KimiCode+」。
-2. 点击「安装本地增强插件」→「选择文件夹」，选中本仓库根目录（或下载/打包成 `.zip` 后选择压缩包）。
+2. 点击「安装本地增强插件」→「选择文件夹」，选中本仓库根目录；或从 [Releases](https://github.com/1977807206/kimicode-tokmon-statusline/releases) 下载 `tokmon-statusline-<版本>.zip` 后选择压缩包（压缩包根目录即 `plugin.json`）。
 3. 核对能力清单（`metrics:read`、`ui:floating`、`ui:settings`、`workspace:read`、`storage`、`net:127.0.0.1`、`net:localhost`），确认后安装并启用。
 4. 设置入口：**设置 → 插件 → KimiCode+ → Tokmon 状态栏 → 设置 ›**。上方可分别开关显示状态栏、官方额度、本会话 Token、实时速度、费用、模型、上下文、会话权限、模式徽标、目录/会话名、Git 分支、后台任务；下方「模型单价表」可编辑模型单价与汇率、增删模型、恢复默认，或从本地 Magpie 用量记录更新单价。
 
