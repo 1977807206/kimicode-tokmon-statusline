@@ -2,7 +2,7 @@
 
 在 Kimi Code Desktop 输入框下方显示一条细状态栏：官方额度、本会话 token 与缓存命中率、实时 TPS、费用、上下文占用、权限模式、模型、工作区、Git 分支和后台任务。
 
-![状态栏预览](docs/statusline.png)
+![状态栏预览](docs/preview.png)
 
 ## 安装
 
@@ -17,7 +17,7 @@
 | 段 | 说明 |
 | --- | --- |
 | 权限模式 | `MANUAL` 灰、`YOLO` 蓝、`AUTO` 红 |
-| 模型·思考强度 | 如 `DeepSeek V4.1 Flash·high` |
+| 模型·思考强度 | 如 `Kimi K3.1 Pro·Kimi Code·high` |
 | 上下文 | `ctx 212.9k/1M 20.3%`，占比 <30% 绿、30-60% 蓝、60-90% 琥珀、≥90% 红 |
 | 模式徽标 | `PLAN` / `SWARM` / `TOWER` |
 | 官方额度 | `5h`、`7d`、月：6 格进度条、百分比、重置倒计时 |
