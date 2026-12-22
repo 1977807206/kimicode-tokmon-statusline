@@ -19,6 +19,8 @@ const CN_HOLIDAYS_2026 = new Set([
   "10-01", "10-02", "10-03", "10-04", "10-05", "10-06", "10-07",
 ]);
 const DEFAULT_PRICE_MODELS = {
+  "k3.2-flash": { input: 0.2778, cacheRead: 0.0056, cacheWrite: 0.2778, output: 1.1111 },
+  "kimi-k3.2-flash": { input: 0.2778, cacheRead: 0.0056, cacheWrite: 0.2778, output: 1.1111 },
   "k3.1-pro": { input: 2, cacheRead: 0.2, cacheWrite: 2, output: 10 },
   "kimi-k3.1-pro": { input: 2, cacheRead: 0.2, cacheWrite: 2, output: 10 },
   "k3": { input: 3, cacheRead: 0.3, cacheWrite: 3, output: 15 },
