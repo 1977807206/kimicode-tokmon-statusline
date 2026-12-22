@@ -44,7 +44,7 @@ function stripTags(html) {
 
 // 还原 models.dev 中国站折算价：>=5 元四舍五入到 0.5 元，<5 元精确到 0.05 元。
 function recoverCny(usdValue) {
-  const cny = usdValue * MODELSDEV_CN_TO_CNY;
+  const cny = num(usdValue) * MODELSDEV_CN_TO_CNY;
   if (cny === 0) return 0;
   const rounded = cny >= 5 ? Math.round(cny * 2) / 2 : Math.round(cny * 20) / 20;
   return round2(rounded);
@@ -357,21 +357,15 @@ async function main() {
   }
 
   const catalog = { version: 1, updatedAt, cutoffDate, models };
-  let effectiveUpdatedAt = updatedAt;
-  const pricesPath = path.join(ROOT, "prices.json");
-  if (fs.existsSync(pricesPath)) {
+  const curRenderer = fs.readFileSync(path.join(ROOT, "renderer.js"), "utf8");
+  const curMatch = curRenderer.match(/const BUILTIN_PRICES = (\{.*?\});\n/);
+  if (curMatch) {
     try {
-      const prev = JSON.parse(fs.readFileSync(pricesPath, "utf8"));
-      const a = JSON.stringify({ ...prev, updatedAt: "" });
-      const b = JSON.stringify({ ...catalog, updatedAt: "" });
-      if (a === b && prev.updatedAt) effectiveUpdatedAt = prev.updatedAt;
+      const prev = JSON.parse(curMatch[1]);
+      if (JSON.stringify(prev.models) === JSON.stringify(catalog.models) && prev.cutoffDate === cutoffDate && prev.updatedAt) {
+        catalog.updatedAt = prev.updatedAt;
+      }
     } catch { /* regenerate */ }
-  }
-  catalog.updatedAt = effectiveUpdatedAt;
-  const catalogJson = JSON.stringify(catalog, null, 2) + "\n";
-  const pricesFile = pricesPath;
-  if (!fs.existsSync(pricesFile) || fs.readFileSync(pricesFile, "utf8") !== catalogJson) {
-    fs.writeFileSync(pricesFile, catalogJson, "utf8");
   }
 
   const body = fs.readFileSync(path.join(ROOT, "scripts", "price-core-body.js"), "utf8");

@@ -17,16 +17,10 @@ const QUOTA_TIMEOUT_MS = 32_000;
 
 /* PRICE_CORE_START */
 const TokmonPriceCore = (() => {
-const BUILTIN_PRICES = {"version":1,"updatedAt":"2026-12-22T07:37:01.456Z","cutoffDate":"2026-06-22","models":{"gpt-6-luna":{"id":"gpt-6-luna","name":"GPT-6 Luna","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":0.72,"cacheRead":0.07,"cacheWrite":0.9,"output":3.6},"*":{"input":0.72,"cacheRead":0.07,"cacheWrite":0.9,"output":3.6}},"priceNote":""},"gpt-6.2-astra":{"id":"gpt-6.2-astra","name":"GPT-6.2 Astra","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":57.6,"cacheRead":2.88,"cacheWrite":72,"output":288},"*":{"input":57.6,"cacheRead":2.88,"cacheWrite":72,"output":288}},"priceNote":""},"gpt-daybreak-blue-latest":{"id":"gpt-daybreak-blue-latest","name":"Daybreak Blue","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":216},"*":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":216}},"priceNote":""},"gpt-6.2-sol":{"id":"gpt-6.2-sol","name":"GPT-6.2 Sol","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72},"*":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72}},"priceNote":""},"gpt-6.1-sol":{"id":"gpt-6.1-sol","name":"GPT-6.1 Sol","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72},"*":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72}},"priceNote":""},"gpt-5.6":{"id":"gpt-5.6","name":"GPT-5.6","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":216},"*":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":216}},"priceNote":""},"gpt-daybreak-red-latest":{"id":"gpt-daybreak-red-latest","name":"Daybreak Red","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":90,"cacheRead":9,"cacheWrite":112.5,"output":540},"*":{"input":90,"cacheRead":9,"cacheWrite":112.5,"output":540}},"priceNote":""},"gpt-6-astra":{"id":"gpt-6-astra","name":"GPT-6 Astra","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":72,"cacheRead":7.2,"cacheWrite":90,"output":360},"*":{"input":72,"cacheRead":7.2,"cacheWrite":90,"output":360}},"priceNote":""},"gpt-5.6-terra":{"id":"gpt-5.6-terra","name":"GPT-5.6 Terra","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":14.4,"cacheRead":1.44,"cacheWrite":18,"output":86.4},"*":{"input":14.4,"cacheRead":1.44,"cacheWrite":18,"output":86.4}},"priceNote":""},"gpt-5.6-sol":{"id":"gpt-5.6-sol","name":"GPT-5.6 Sol","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":216},"*":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":216}},"priceNote":""},"gpt-6.3-astra":{"id":"gpt-6.3-astra","name":"GPT-6.3 Astra","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":57.6,"cacheRead":2.88,"cacheWrite":72,"output":288},"*":{"input":57.6,"cacheRead":2.88,"cacheWrite":72,"output":288}},"priceNote":""},"gpt-5.6-luna":{"id":"gpt-5.6-luna","name":"GPT-5.6 Luna","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":1.44,"cacheRead":0.14,"cacheWrite":1.8,"output":8.64},"*":{"input":1.44,"cacheRead":0.14,"cacheWrite":1.8,"output":8.64}},"priceNote":""},"gpt-6-sol":{"id":"gpt-6-sol","name":"GPT-6 Sol","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":14.4,"cacheRead":1.44,"cacheWrite":18,"output":72},"*":{"input":14.4,"cacheRead":1.44,"cacheWrite":18,"output":72}},"priceNote":""},"gpt-6.1-terra":{"id":"gpt-6.1-terra","name":"GPT-6.1 Terra","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":7.2,"cacheRead":0.36,"cacheWrite":9,"output":36},"*":{"input":7.2,"cacheRead":0.36,"cacheWrite":9,"output":36}},"priceNote":""},"claude-fable-5-2":{"id":"claude-fable-5-2","name":"Claude Fable 5.2","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":57.6,"cacheRead":1.44,"cacheWrite":72,"output":288},"*":{"input":57.6,"cacheRead":1.44,"cacheWrite":72,"output":288}},"priceNote":""},"claude-fable-5-1":{"id":"claude-fable-5-1","name":"Claude Fable 5.1","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":72,"cacheRead":1.8,"cacheWrite":90,"output":360},"*":{"input":72,"cacheRead":1.8,"cacheWrite":90,"output":360}},"priceNote":""},"claude-sonnet-5":{"id":"claude-sonnet-5","name":"Claude Sonnet 5","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":14.4,"cacheRead":1.44,"cacheWrite":18,"output":72},"*":{"input":14.4,"cacheRead":1.44,"cacheWrite":18,"output":72}},"priceNote":""},"claude-sonnet-5-6":{"id":"claude-sonnet-5-6","name":"Claude Sonnet 5.6","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72},"*":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72}},"priceNote":""},"claude-opus-5-5":{"id":"claude-opus-5-5","name":"Claude Opus 5.5","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":28.8,"cacheRead":1.44,"cacheWrite":36,"output":144},"*":{"input":28.8,"cacheRead":1.44,"cacheWrite":36,"output":144}},"priceNote":""},"claude-sonnet-5-5":{"id":"claude-sonnet-5-5","name":"Claude Sonnet 5.5","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72},"*":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72}},"priceNote":""},"claude-opus-5":{"id":"claude-opus-5","name":"Claude Opus 5","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":180},"*":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":180}},"priceNote":""},"claude-opus-5-6":{"id":"claude-opus-5-6","name":"Claude Opus 5.6","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":28.8,"cacheRead":1.44,"cacheWrite":36,"output":144},"*":{"input":28.8,"cacheRead":1.44,"cacheWrite":36,"output":144}},"priceNote":""},"claude-haiku-5-5":{"id":"claude-haiku-5-5","name":"Claude Haiku 5.5","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":0.72,"cacheRead":0.07,"cacheWrite":0.9,"output":3.6},"*":{"input":0.72,"cacheRead":0.07,"cacheWrite":0.9,"output":3.6}},"priceNote":""},"gemini-4-hydrogen":{"id":"gemini-4-hydrogen","name":"Gemini 4 Hydrogen","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":10.8,"cacheRead":0.54,"cacheWrite":0,"output":54},"*":{"input":10.8,"cacheRead":0.54,"cacheWrite":0,"output":54}},"priceNote":""},"gemini-flash-lite-latest":{"id":"gemini-flash-lite-latest","name":"Gemini Flash-Lite Latest","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":2.16,"cacheRead":0.22,"cacheWrite":0,"output":18},"*":{"input":2.16,"cacheRead":0.22,"cacheWrite":0,"output":18}},"priceNote":""},"gemini-4-carbon":{"id":"gemini-4-carbon","name":"Gemini 4 Carbon","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":28.8,"cacheRead":1.44,"cacheWrite":0,"output":144},"*":{"input":28.8,"cacheRead":1.44,"cacheWrite":0,"output":144}},"priceNote":""},"gemini-3.7-flash":{"id":"gemini-3.7-flash","name":"Gemini 3.7 Flash","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54},"*":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54}},"priceNote":""},"gemini-helium":{"id":"gemini-helium","name":"Gemini Helium","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":10.8,"cacheRead":0.54,"cacheWrite":0,"output":54},"*":{"input":10.8,"cacheRead":0.54,"cacheWrite":0,"output":54}},"priceNote":""},"gemini-3.5-flash-lite":{"id":"gemini-3.5-flash-lite","name":"Gemini 3.5 Flash Lite","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":2.16,"cacheRead":0.22,"cacheWrite":0,"output":18},"*":{"input":2.16,"cacheRead":0.22,"cacheWrite":0,"output":18}},"priceNote":""},"gemini-flash-latest":{"id":"gemini-flash-latest","name":"Gemini Flash Latest","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54},"*":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54}},"priceNote":""},"gemini-4-neon":{"id":"gemini-4-neon","name":"Gemini 4 Neon","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":21.6,"cacheRead":1.08,"cacheWrite":0,"output":108},"*":{"input":21.6,"cacheRead":1.08,"cacheWrite":0,"output":108}},"priceNote":""},"gemini-3.8-flash":{"id":"gemini-3.8-flash","name":"Gemini 3.8 Flash","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54},"*":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54}},"priceNote":""},"gemini-4-argon":{"id":"gemini-4-argon","name":"Gemini 4 Argon","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":28.8,"cacheRead":1.44,"cacheWrite":0,"output":144},"*":{"input":28.8,"cacheRead":1.44,"cacheWrite":0,"output":144}},"priceNote":""},"gemini-3.6-flash":{"id":"gemini-3.6-flash","name":"Gemini 3.6 Flash","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54},"*":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54}},"priceNote":""},"grok-4.6":{"id":"grok-4.6","name":"Grok 4.6","vendor":"xAI","aliases":[],"patterns":[],"defaultProvider":"xai","prices":{"xai":{"input":14.4,"cacheRead":3.6,"cacheWrite":0,"output":43.2},"*":{"input":14.4,"cacheRead":3.6,"cacheWrite":0,"output":43.2}},"priceNote":""},"grok-4.7":{"id":"grok-4.7","name":"Grok 4.7","vendor":"xAI","aliases":[],"patterns":[],"defaultProvider":"xai","prices":{"xai":{"input":14.4,"cacheRead":3.6,"cacheWrite":0,"output":43.2},"*":{"input":14.4,"cacheRead":3.6,"cacheWrite":0,"output":43.2}},"priceNote":""},"grok-4.5":{"id":"grok-4.5","name":"Grok 4.5","vendor":"xAI","aliases":[],"patterns":[],"defaultProvider":"xai","prices":{"xai":{"input":14.4,"cacheRead":2.16,"cacheWrite":0,"output":43.2},"*":{"input":14.4,"cacheRead":2.16,"cacheWrite":0,"output":43.2}},"priceNote":""},"glm-5.4":{"id":"glm-5.4","name":"GLM-5.4","vendor":"智谱","aliases":[],"patterns":[],"defaultProvider":"zai","prices":{"zai":{"input":10.08,"cacheRead":1.87,"cacheWrite":0,"output":31.68},"*":{"input":10.08,"cacheRead":1.87,"cacheWrite":0,"output":31.68},"tencent":{"input":10.08,"cacheRead":1.87,"cacheWrite":0,"output":31.68}},"priceNote":""},"glm-5.3-flashx-legal":{"id":"glm-5.3-flashx-legal","name":"GLM-5.3-FlashX-Legal","vendor":"智谱","aliases":[],"patterns":[],"defaultProvider":"zai","prices":{"zai":{"input":2.66,"cacheRead":0.54,"cacheWrite":0,"output":9},"*":{"input":2.66,"cacheRead":0.54,"cacheWrite":0,"output":9}},"priceNote":""},"glm-5.3":{"id":"glm-5.3","name":"GLM-5.3","vendor":"智谱","aliases":[],"patterns":[],"defaultProvider":"zai","prices":{"zai":{"input":10.08,"cacheRead":1.87,"cacheWrite":0,"output":31.68},"*":{"input":10.08,"cacheRead":1.87,"cacheWrite":0,"output":31.68},"tencent":{"input":10.08,"cacheRead":1.87,"cacheWrite":0,"output":31.68}},"priceNote":""},"glm-5.3-flash":{"id":"glm-5.3-flash","name":"GLM-5.3-Flash","vendor":"智谱","aliases":[],"patterns":[],"defaultProvider":"zai","prices":{"zai":{"input":1.08,"cacheRead":0.22,"cacheWrite":0,"output":3.6},"*":{"input":1.08,"cacheRead":0.22,"cacheWrite":0,"output":3.6},"tencent":{"input":1.08,"cacheRead":0.22,"cacheWrite":0,"output":3.6}},"priceNote":""},"glm-5.3-flashx":{"id":"glm-5.3-flashx","name":"GLM-5.3-FlashX","vendor":"智谱","aliases":[],"patterns":[],"defaultProvider":"zai","prices":{"zai":{"input":2.66,"cacheRead":0.54,"cacheWrite":0,"output":9},"*":{"input":2.66,"cacheRead":0.54,"cacheWrite":0,"output":9},"tencent":{"input":2.66,"cacheRead":0.54,"cacheWrite":0,"output":9}},"priceNote":""},"k3.1-pro-highspeed":{"id":"k3.1-pro-highspeed","name":"Kimi K3.1 Pro Highspeed","vendor":"Kimi","aliases":["kimi-k3.1-pro-highspeed"],"patterns":[],"defaultProvider":"kimi-cn","prices":{"kimi-cn":{"input":26,"cacheRead":1.3,"cacheWrite":26,"output":136},"*":{"input":26,"cacheRead":1.3,"cacheWrite":26,"output":136},"tencent":{"input":28.8,"cacheRead":1.44,"cacheWrite":28.8,"output":144}},"priceNote":""},"k3":{"id":"k3","name":"Kimi K3","vendor":"Kimi","aliases":["kimi-k3"],"patterns":[],"defaultProvider":"kimi-cn","prices":{"kimi-cn":{"input":20,"cacheRead":2,"cacheWrite":20,"output":100},"*":{"input":20,"cacheRead":2,"cacheWrite":20,"output":100},"tencent":{"input":21.6,"cacheRead":2.16,"cacheWrite":21.6,"output":108}},"priceNote":""},"k3.1-pro":{"id":"k3.1-pro","name":"Kimi K3.1 Pro","vendor":"Kimi","aliases":["kimi-k3.1-pro"],"patterns":[],"defaultProvider":"kimi-cn","prices":{"kimi-cn":{"input":13,"cacheRead":1.3,"cacheWrite":13,"output":68},"*":{"input":13,"cacheRead":1.3,"cacheWrite":13,"output":68},"tencent":{"input":14.4,"cacheRead":1.44,"cacheWrite":14.4,"output":72}},"priceNote":""},"minimax-m4":{"id":"minimax-m4","name":"MiniMax-M4","vendor":"MiniMax","aliases":[],"patterns":[],"defaultProvider":"minimax","prices":{"minimax":{"input":5,"cacheRead":0.3,"cacheWrite":null,"output":20},"*":{"input":5,"cacheRead":0.3,"cacheWrite":null,"output":20},"tencent":{"input":5.76,"cacheRead":0.36,"cacheWrite":0,"output":22.32}},"priceNote":""},"deepseek-flash":{"id":"deepseek-flash","name":"DeepSeek V4.1 Flash","vendor":"DeepSeek","aliases":["deepseek-v4.1-flash","deepseek-v4-flash","deepseek-v4-flash-vision-exp"],"patterns":["^deepseek-v4[.-]1-flash(?:-(?:\\d{4,8}|sg|us|eu))?$","^deepseek-v4-flash(?:-\\d{4,8})?$","^deepseek-flash(?:-\\d{4,8})?$"],"defaultProvider":"deepseek","prices":{"deepseek":{"input":2,"cacheRead":0.04,"cacheWrite":0,"output":8,"peakRule":"deepseek","offPeak":{"input":1,"cacheRead":0.02,"cacheWrite":0,"output":4}},"*":{"input":2,"cacheRead":0.04,"cacheWrite":0,"output":8,"peakRule":"deepseek","offPeak":{"input":1,"cacheRead":0.02,"cacheWrite":0,"output":4}},"tencent":{"input":1.08,"cacheRead":0.02,"cacheWrite":0,"output":4.32}},"priceNote":""},"minimax-m3.1-flash":{"id":"minimax-m3.1-flash","name":"MiniMax-M3.1-Flash","vendor":"MiniMax","aliases":[],"patterns":[],"defaultProvider":"minimax","prices":{"minimax":{"input":1,"cacheRead":0.1,"cacheWrite":null,"output":4},"*":{"input":1,"cacheRead":0.1,"cacheWrite":null,"output":4},"tencent":{"input":1.08,"cacheRead":0.11,"cacheWrite":0,"output":4.32}},"priceNote":""},"minimax-m4-highspeed":{"id":"minimax-m4-highspeed","name":"MiniMax-M4-Highspeed","vendor":"MiniMax","aliases":[],"patterns":[],"defaultProvider":"minimax","prices":{"minimax":{"input":10,"cacheRead":0.6,"cacheWrite":null,"output":40},"*":{"input":10,"cacheRead":0.6,"cacheWrite":null,"output":40},"tencent":{"input":11.52,"cacheRead":0.72,"cacheWrite":0,"output":44.64}},"priceNote":""},"qwen3.7-flash":{"id":"qwen3.7-flash","name":"Qwen3.7 Flash","vendor":"阿里通义","aliases":[],"patterns":[],"defaultProvider":"aliyun","prices":{"aliyun":{"input":0.21,"cacheRead":0.04,"cacheWrite":0.27,"output":0.85},"*":{"input":0.21,"cacheRead":0.04,"cacheWrite":0.27,"output":0.85}},"priceNote":""},"qwen4-max":{"id":"qwen4-max","name":"Qwen4 Max","vendor":"阿里通义","aliases":[],"patterns":[],"defaultProvider":"aliyun","prices":{"aliyun":{"input":10.78,"cacheRead":0.54,"cacheWrite":13.47,"output":32.34},"*":{"input":10.78,"cacheRead":0.54,"cacheWrite":13.47,"output":32.34}},"priceNote":""},"qwen4-35b-a3b":{"id":"qwen4-35b-a3b","name":"Qwen4 35B-A3B","vendor":"阿里通义","aliases":[],"patterns":[],"defaultProvider":"aliyun","prices":{"aliyun":{"input":0.43,"cacheRead":0.02,"cacheWrite":0.54,"output":2.59},"*":{"input":0.43,"cacheRead":0.02,"cacheWrite":0.54,"output":2.59}},"priceNote":""},"qwen3.8-max":{"id":"qwen3.8-max","name":"Qwen3.8 Max","vendor":"阿里通义","aliases":[],"patterns":[],"defaultProvider":"aliyun","prices":{"aliyun":{"input":12.8,"cacheRead":1.6,"cacheWrite":16,"output":38.39},"*":{"input":12.8,"cacheRead":1.6,"cacheWrite":16,"output":38.39}},"priceNote":""},"qwen3.8-flash":{"id":"qwen3.8-flash","name":"Qwen3.8 Flash","vendor":"阿里通义","aliases":[],"patterns":[],"defaultProvider":"aliyun","prices":{"aliyun":{"input":0.86,"cacheRead":0.11,"cacheWrite":1.34,"output":2.89},"*":{"input":0.86,"cacheRead":0.11,"cacheWrite":1.34,"output":2.89}},"priceNote":""},"qwen3.8-omni-flash":{"id":"qwen3.8-omni-flash","name":"Qwen3.8 Omni Flash","vendor":"阿里通义","aliases":[],"patterns":[],"defaultProvider":"aliyun","prices":{"aliyun":{"input":0.81,"cacheRead":0.1,"cacheWrite":0,"output":2.75},"*":{"input":0.81,"cacheRead":0.1,"cacheWrite":0,"output":2.75}},"priceNote":""},"deepseek-v4-pro":{"id":"deepseek-v4-pro","name":"DeepSeek V4 Pro","vendor":"DeepSeek","aliases":["deepseek-v4-pro-0813"],"patterns":["^deepseek-v4-pro(?:-\\d{4,8})?$"],"defaultProvider":"deepseek","prices":{"deepseek":{"input":9,"cacheRead":0.3,"cacheWrite":0,"output":27,"peakRule":"deepseek","offPeak":{"input":4.5,"cacheRead":0.15,"cacheWrite":0,"output":13.5}},"*":{"input":9,"cacheRead":0.3,"cacheWrite":0,"output":27,"peakRule":"deepseek","offPeak":{"input":4.5,"cacheRead":0.15,"cacheWrite":0,"output":13.5}},"tencent":{"input":4.75,"cacheRead":0.16,"cacheWrite":0,"output":14.26}},"priceNote":""},"k3.2-flash":{"id":"k3.2-flash","name":"Kimi K3.2 Flash","vendor":"Kimi","aliases":["kimi-k3.2-flash"],"patterns":[],"defaultProvider":"kimi-cn","prices":{"kimi-cn":{"input":2,"cacheRead":0.04,"cacheWrite":2,"output":8},"*":{"input":2,"cacheRead":0.04,"cacheWrite":2,"output":8}},"priceNote":""},"hy4-flash":{"id":"hy4-flash","name":"混元 HY4 Flash","vendor":"腾讯混元","aliases":["hy4flash"],"patterns":[],"defaultProvider":"tencent","prices":{"tencent":{"input":0.5,"cacheRead":0.02,"cacheWrite":0,"output":2.02},"*":{"input":0.5,"cacheRead":0.02,"cacheWrite":0,"output":2.02}},"priceNote":""},"hy3":{"id":"hy3","name":"混元 HY3","vendor":"腾讯混元","aliases":[],"patterns":[],"defaultProvider":"tencent","prices":{"tencent":{"input":0.95,"cacheRead":0.24,"cacheWrite":0,"output":3.8},"*":{"input":0.95,"cacheRead":0.24,"cacheWrite":0,"output":3.8}},"priceNote":""},"deepseek-flash-economy":{"id":"deepseek-flash-economy","name":"DeepSeek V4.1 Flash Economy","vendor":"DeepSeek","aliases":["deepseek-v4.1-flash-economy"],"patterns":[],"defaultProvider":"tencent","prices":{"tencent":{"input":0.86,"cacheRead":0.02,"cacheWrite":0,"output":3.45},"*":{"input":0.86,"cacheRead":0.02,"cacheWrite":0,"output":3.45}},"priceNote":""},"k2.8-preview":{"id":"k2.8-preview","name":"Kimi K2.8 Preview","vendor":"Kimi","aliases":["kimi-k2.8-preview","kimi-for-coding"],"patterns":[],"defaultProvider":"tencent","prices":{"tencent":{"input":7.2,"cacheRead":1.8,"cacheWrite":0,"output":28.8},"*":{"input":7.2,"cacheRead":1.8,"cacheWrite":0,"output":28.8}},"priceNote":""},"hy4":{"id":"hy4","name":"混元 HY4","vendor":"腾讯混元","aliases":["hy4std"],"patterns":[],"defaultProvider":"tencent","prices":{"tencent":{"input":6,"cacheRead":0.3,"cacheWrite":0,"output":18.01},"*":{"input":6,"cacheRead":0.3,"cacheWrite":0,"output":18.01}},"priceNote":""},"hy4-flash-free":{"id":"hy4-flash-free","name":"混元 HY4 Flash (Free)","vendor":"腾讯混元","aliases":["hy4flash-free"],"patterns":[],"defaultProvider":"free","prices":{"free":{"input":0,"cacheRead":0,"cacheWrite":0,"output":0},"*":{"input":0,"cacheRead":0,"cacheWrite":0,"output":0}},"priceNote":""},"gpt-ada":{"id":"gpt-ada","name":"GPT-Ada","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{},"priceNote":"官方未公开定价（邀请制）"}}};
+const BUILTIN_PRICES = {"version":1,"updatedAt":"2026-12-22T07:53:10.952Z","cutoffDate":"2026-06-22","models":{"gpt-6-luna":{"id":"gpt-6-luna","name":"GPT-6 Luna","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":0.72,"cacheRead":0.07,"cacheWrite":0.9,"output":3.6},"*":{"input":0.72,"cacheRead":0.07,"cacheWrite":0.9,"output":3.6}},"priceNote":""},"gpt-6.2-astra":{"id":"gpt-6.2-astra","name":"GPT-6.2 Astra","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":57.6,"cacheRead":2.88,"cacheWrite":72,"output":288},"*":{"input":57.6,"cacheRead":2.88,"cacheWrite":72,"output":288}},"priceNote":""},"gpt-daybreak-blue-latest":{"id":"gpt-daybreak-blue-latest","name":"Daybreak Blue","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":216},"*":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":216}},"priceNote":""},"gpt-6.2-sol":{"id":"gpt-6.2-sol","name":"GPT-6.2 Sol","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72},"*":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72}},"priceNote":""},"gpt-6.1-sol":{"id":"gpt-6.1-sol","name":"GPT-6.1 Sol","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72},"*":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72}},"priceNote":""},"gpt-5.6":{"id":"gpt-5.6","name":"GPT-5.6","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":216},"*":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":216}},"priceNote":""},"gpt-daybreak-red-latest":{"id":"gpt-daybreak-red-latest","name":"Daybreak Red","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":90,"cacheRead":9,"cacheWrite":112.5,"output":540},"*":{"input":90,"cacheRead":9,"cacheWrite":112.5,"output":540}},"priceNote":""},"gpt-6-astra":{"id":"gpt-6-astra","name":"GPT-6 Astra","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":72,"cacheRead":7.2,"cacheWrite":90,"output":360},"*":{"input":72,"cacheRead":7.2,"cacheWrite":90,"output":360}},"priceNote":""},"gpt-5.6-terra":{"id":"gpt-5.6-terra","name":"GPT-5.6 Terra","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":14.4,"cacheRead":1.44,"cacheWrite":18,"output":86.4},"*":{"input":14.4,"cacheRead":1.44,"cacheWrite":18,"output":86.4}},"priceNote":""},"gpt-5.6-sol":{"id":"gpt-5.6-sol","name":"GPT-5.6 Sol","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":216},"*":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":216}},"priceNote":""},"gpt-6.3-astra":{"id":"gpt-6.3-astra","name":"GPT-6.3 Astra","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":57.6,"cacheRead":2.88,"cacheWrite":72,"output":288},"*":{"input":57.6,"cacheRead":2.88,"cacheWrite":72,"output":288}},"priceNote":""},"gpt-5.6-luna":{"id":"gpt-5.6-luna","name":"GPT-5.6 Luna","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":1.44,"cacheRead":0.14,"cacheWrite":1.8,"output":8.64},"*":{"input":1.44,"cacheRead":0.14,"cacheWrite":1.8,"output":8.64}},"priceNote":""},"gpt-6-sol":{"id":"gpt-6-sol","name":"GPT-6 Sol","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":14.4,"cacheRead":1.44,"cacheWrite":18,"output":72},"*":{"input":14.4,"cacheRead":1.44,"cacheWrite":18,"output":72}},"priceNote":""},"gpt-6.1-terra":{"id":"gpt-6.1-terra","name":"GPT-6.1 Terra","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":7.2,"cacheRead":0.36,"cacheWrite":9,"output":36},"*":{"input":7.2,"cacheRead":0.36,"cacheWrite":9,"output":36}},"priceNote":""},"claude-fable-5-2":{"id":"claude-fable-5-2","name":"Claude Fable 5.2","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":57.6,"cacheRead":1.44,"cacheWrite":72,"output":288},"*":{"input":57.6,"cacheRead":1.44,"cacheWrite":72,"output":288}},"priceNote":""},"claude-fable-5-1":{"id":"claude-fable-5-1","name":"Claude Fable 5.1","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":72,"cacheRead":1.8,"cacheWrite":90,"output":360},"*":{"input":72,"cacheRead":1.8,"cacheWrite":90,"output":360}},"priceNote":""},"claude-sonnet-5":{"id":"claude-sonnet-5","name":"Claude Sonnet 5","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":14.4,"cacheRead":1.44,"cacheWrite":18,"output":72},"*":{"input":14.4,"cacheRead":1.44,"cacheWrite":18,"output":72}},"priceNote":""},"claude-sonnet-5-6":{"id":"claude-sonnet-5-6","name":"Claude Sonnet 5.6","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72},"*":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72}},"priceNote":""},"claude-opus-5-5":{"id":"claude-opus-5-5","name":"Claude Opus 5.5","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":28.8,"cacheRead":1.44,"cacheWrite":36,"output":144},"*":{"input":28.8,"cacheRead":1.44,"cacheWrite":36,"output":144}},"priceNote":""},"claude-sonnet-5-5":{"id":"claude-sonnet-5-5","name":"Claude Sonnet 5.5","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72},"*":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72}},"priceNote":""},"claude-opus-5":{"id":"claude-opus-5","name":"Claude Opus 5","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":180},"*":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":180}},"priceNote":""},"claude-opus-5-6":{"id":"claude-opus-5-6","name":"Claude Opus 5.6","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":28.8,"cacheRead":1.44,"cacheWrite":36,"output":144},"*":{"input":28.8,"cacheRead":1.44,"cacheWrite":36,"output":144}},"priceNote":""},"claude-haiku-5-5":{"id":"claude-haiku-5-5","name":"Claude Haiku 5.5","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":0.72,"cacheRead":0.07,"cacheWrite":0.9,"output":3.6},"*":{"input":0.72,"cacheRead":0.07,"cacheWrite":0.9,"output":3.6}},"priceNote":""},"gemini-4-hydrogen":{"id":"gemini-4-hydrogen","name":"Gemini 4 Hydrogen","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":10.8,"cacheRead":0.54,"cacheWrite":0,"output":54},"*":{"input":10.8,"cacheRead":0.54,"cacheWrite":0,"output":54}},"priceNote":""},"gemini-flash-lite-latest":{"id":"gemini-flash-lite-latest","name":"Gemini Flash-Lite Latest","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":2.16,"cacheRead":0.22,"cacheWrite":0,"output":18},"*":{"input":2.16,"cacheRead":0.22,"cacheWrite":0,"output":18}},"priceNote":""},"gemini-4-carbon":{"id":"gemini-4-carbon","name":"Gemini 4 Carbon","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":28.8,"cacheRead":1.44,"cacheWrite":0,"output":144},"*":{"input":28.8,"cacheRead":1.44,"cacheWrite":0,"output":144}},"priceNote":""},"gemini-3.7-flash":{"id":"gemini-3.7-flash","name":"Gemini 3.7 Flash","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54},"*":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54}},"priceNote":""},"gemini-helium":{"id":"gemini-helium","name":"Gemini Helium","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":10.8,"cacheRead":0.54,"cacheWrite":0,"output":54},"*":{"input":10.8,"cacheRead":0.54,"cacheWrite":0,"output":54}},"priceNote":""},"gemini-3.5-flash-lite":{"id":"gemini-3.5-flash-lite","name":"Gemini 3.5 Flash Lite","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":2.16,"cacheRead":0.22,"cacheWrite":0,"output":18},"*":{"input":2.16,"cacheRead":0.22,"cacheWrite":0,"output":18}},"priceNote":""},"gemini-flash-latest":{"id":"gemini-flash-latest","name":"Gemini Flash Latest","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54},"*":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54}},"priceNote":""},"gemini-4-neon":{"id":"gemini-4-neon","name":"Gemini 4 Neon","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":21.6,"cacheRead":1.08,"cacheWrite":0,"output":108},"*":{"input":21.6,"cacheRead":1.08,"cacheWrite":0,"output":108}},"priceNote":""},"gemini-3.8-flash":{"id":"gemini-3.8-flash","name":"Gemini 3.8 Flash","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54},"*":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54}},"priceNote":""},"gemini-4-argon":{"id":"gemini-4-argon","name":"Gemini 4 Argon","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":28.8,"cacheRead":1.44,"cacheWrite":0,"output":144},"*":{"input":28.8,"cacheRead":1.44,"cacheWrite":0,"output":144}},"priceNote":""},"gemini-3.6-flash":{"id":"gemini-3.6-flash","name":"Gemini 3.6 Flash","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54},"*":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54}},"priceNote":""},"grok-4.6":{"id":"grok-4.6","name":"Grok 4.6","vendor":"xAI","aliases":[],"patterns":[],"defaultProvider":"xai","prices":{"xai":{"input":14.4,"cacheRead":3.6,"cacheWrite":0,"output":43.2},"*":{"input":14.4,"cacheRead":3.6,"cacheWrite":0,"output":43.2}},"priceNote":""},"grok-4.7":{"id":"grok-4.7","name":"Grok 4.7","vendor":"xAI","aliases":[],"patterns":[],"defaultProvider":"xai","prices":{"xai":{"input":14.4,"cacheRead":3.6,"cacheWrite":0,"output":43.2},"*":{"input":14.4,"cacheRead":3.6,"cacheWrite":0,"output":43.2}},"priceNote":""},"grok-4.5":{"id":"grok-4.5","name":"Grok 4.5","vendor":"xAI","aliases":[],"patterns":[],"defaultProvider":"xai","prices":{"xai":{"input":14.4,"cacheRead":2.16,"cacheWrite":0,"output":43.2},"*":{"input":14.4,"cacheRead":2.16,"cacheWrite":0,"output":43.2}},"priceNote":""},"glm-5.4":{"id":"glm-5.4","name":"GLM-5.4","vendor":"智谱","aliases":[],"patterns":[],"defaultProvider":"zai","prices":{"zai":{"input":10.08,"cacheRead":1.87,"cacheWrite":0,"output":31.68},"*":{"input":10.08,"cacheRead":1.87,"cacheWrite":0,"output":31.68},"tencent":{"input":10.08,"cacheRead":1.87,"cacheWrite":0,"output":31.68}},"priceNote":""},"glm-5.3-flashx-legal":{"id":"glm-5.3-flashx-legal","name":"GLM-5.3-FlashX-Legal","vendor":"智谱","aliases":[],"patterns":[],"defaultProvider":"zai","prices":{"zai":{"input":2.66,"cacheRead":0.54,"cacheWrite":0,"output":9},"*":{"input":2.66,"cacheRead":0.54,"cacheWrite":0,"output":9}},"priceNote":""},"glm-5.3":{"id":"glm-5.3","name":"GLM-5.3","vendor":"智谱","aliases":[],"patterns":[],"defaultProvider":"zai","prices":{"zai":{"input":10.08,"cacheRead":1.87,"cacheWrite":0,"output":31.68},"*":{"input":10.08,"cacheRead":1.87,"cacheWrite":0,"output":31.68},"tencent":{"input":10.08,"cacheRead":1.87,"cacheWrite":0,"output":31.68}},"priceNote":""},"glm-5.3-flash":{"id":"glm-5.3-flash","name":"GLM-5.3-Flash","vendor":"智谱","aliases":[],"patterns":[],"defaultProvider":"zai","prices":{"zai":{"input":1.08,"cacheRead":0.22,"cacheWrite":0,"output":3.6},"*":{"input":1.08,"cacheRead":0.22,"cacheWrite":0,"output":3.6},"tencent":{"input":1.08,"cacheRead":0.22,"cacheWrite":0,"output":3.6}},"priceNote":""},"glm-5.3-flashx":{"id":"glm-5.3-flashx","name":"GLM-5.3-FlashX","vendor":"智谱","aliases":[],"patterns":[],"defaultProvider":"zai","prices":{"zai":{"input":2.66,"cacheRead":0.54,"cacheWrite":0,"output":9},"*":{"input":2.66,"cacheRead":0.54,"cacheWrite":0,"output":9},"tencent":{"input":2.66,"cacheRead":0.54,"cacheWrite":0,"output":9}},"priceNote":""},"k3.1-pro-highspeed":{"id":"k3.1-pro-highspeed","name":"Kimi K3.1 Pro Highspeed","vendor":"Kimi","aliases":["kimi-k3.1-pro-highspeed"],"patterns":[],"defaultProvider":"kimi-cn","prices":{"kimi-cn":{"input":26,"cacheRead":1.3,"cacheWrite":26,"output":136},"*":{"input":26,"cacheRead":1.3,"cacheWrite":26,"output":136},"tencent":{"input":28.8,"cacheRead":1.44,"cacheWrite":28.8,"output":144}},"priceNote":""},"k3":{"id":"k3","name":"Kimi K3","vendor":"Kimi","aliases":["kimi-k3"],"patterns":[],"defaultProvider":"kimi-cn","prices":{"kimi-cn":{"input":20,"cacheRead":2,"cacheWrite":20,"output":100},"*":{"input":20,"cacheRead":2,"cacheWrite":20,"output":100},"tencent":{"input":21.6,"cacheRead":2.16,"cacheWrite":21.6,"output":108}},"priceNote":""},"k3.1-pro":{"id":"k3.1-pro","name":"Kimi K3.1 Pro","vendor":"Kimi","aliases":["kimi-k3.1-pro"],"patterns":[],"defaultProvider":"kimi-cn","prices":{"kimi-cn":{"input":13,"cacheRead":1.3,"cacheWrite":13,"output":68},"*":{"input":13,"cacheRead":1.3,"cacheWrite":13,"output":68},"tencent":{"input":14.4,"cacheRead":1.44,"cacheWrite":14.4,"output":72}},"priceNote":""},"minimax-m4":{"id":"minimax-m4","name":"MiniMax-M4","vendor":"MiniMax","aliases":[],"patterns":[],"defaultProvider":"minimax","prices":{"minimax":{"input":5,"cacheRead":0.3,"cacheWrite":0,"output":20},"*":{"input":5,"cacheRead":0.3,"cacheWrite":0,"output":20},"tencent":{"input":5.76,"cacheRead":0.36,"cacheWrite":0,"output":22.32}},"priceNote":""},"deepseek-flash":{"id":"deepseek-flash","name":"DeepSeek V4.1 Flash","vendor":"DeepSeek","aliases":["deepseek-v4.1-flash","deepseek-v4-flash","deepseek-v4-flash-vision-exp"],"patterns":["^deepseek-v4[.-]1-flash(?:-(?:\\d{4,8}|sg|us|eu))?$","^deepseek-v4-flash(?:-\\d{4,8})?$","^deepseek-flash(?:-\\d{4,8})?$"],"defaultProvider":"deepseek","prices":{"deepseek":{"input":2,"cacheRead":0.04,"cacheWrite":0,"output":8,"peakRule":"deepseek","offPeak":{"input":1,"cacheRead":0.02,"cacheWrite":0,"output":4}},"*":{"input":2,"cacheRead":0.04,"cacheWrite":0,"output":8,"peakRule":"deepseek","offPeak":{"input":1,"cacheRead":0.02,"cacheWrite":0,"output":4}},"tencent":{"input":1.08,"cacheRead":0.02,"cacheWrite":0,"output":4.32}},"priceNote":""},"minimax-m3.1-flash":{"id":"minimax-m3.1-flash","name":"MiniMax-M3.1-Flash","vendor":"MiniMax","aliases":[],"patterns":[],"defaultProvider":"minimax","prices":{"minimax":{"input":1,"cacheRead":0.1,"cacheWrite":0,"output":4},"*":{"input":1,"cacheRead":0.1,"cacheWrite":0,"output":4},"tencent":{"input":1.08,"cacheRead":0.11,"cacheWrite":0,"output":4.32}},"priceNote":""},"minimax-m4-highspeed":{"id":"minimax-m4-highspeed","name":"MiniMax-M4-Highspeed","vendor":"MiniMax","aliases":[],"patterns":[],"defaultProvider":"minimax","prices":{"minimax":{"input":10,"cacheRead":0.6,"cacheWrite":0,"output":40},"*":{"input":10,"cacheRead":0.6,"cacheWrite":0,"output":40},"tencent":{"input":11.52,"cacheRead":0.72,"cacheWrite":0,"output":44.64}},"priceNote":""},"qwen3.7-flash":{"id":"qwen3.7-flash","name":"Qwen3.7 Flash","vendor":"阿里通义","aliases":[],"patterns":[],"defaultProvider":"aliyun","prices":{"aliyun":{"input":0.21,"cacheRead":0.04,"cacheWrite":0.27,"output":0.85},"*":{"input":0.21,"cacheRead":0.04,"cacheWrite":0.27,"output":0.85}},"priceNote":""},"qwen4-max":{"id":"qwen4-max","name":"Qwen4 Max","vendor":"阿里通义","aliases":[],"patterns":[],"defaultProvider":"aliyun","prices":{"aliyun":{"input":10.78,"cacheRead":0.54,"cacheWrite":13.47,"output":32.34},"*":{"input":10.78,"cacheRead":0.54,"cacheWrite":13.47,"output":32.34}},"priceNote":""},"qwen4-35b-a3b":{"id":"qwen4-35b-a3b","name":"Qwen4 35B-A3B","vendor":"阿里通义","aliases":[],"patterns":[],"defaultProvider":"aliyun","prices":{"aliyun":{"input":0.43,"cacheRead":0.02,"cacheWrite":0.54,"output":2.59},"*":{"input":0.43,"cacheRead":0.02,"cacheWrite":0.54,"output":2.59}},"priceNote":""},"qwen3.8-max":{"id":"qwen3.8-max","name":"Qwen3.8 Max","vendor":"阿里通义","aliases":[],"patterns":[],"defaultProvider":"aliyun","prices":{"aliyun":{"input":12.8,"cacheRead":1.6,"cacheWrite":16,"output":38.39},"*":{"input":12.8,"cacheRead":1.6,"cacheWrite":16,"output":38.39}},"priceNote":""},"qwen3.8-flash":{"id":"qwen3.8-flash","name":"Qwen3.8 Flash","vendor":"阿里通义","aliases":[],"patterns":[],"defaultProvider":"aliyun","prices":{"aliyun":{"input":0.86,"cacheRead":0.11,"cacheWrite":1.34,"output":2.89},"*":{"input":0.86,"cacheRead":0.11,"cacheWrite":1.34,"output":2.89}},"priceNote":""},"qwen3.8-omni-flash":{"id":"qwen3.8-omni-flash","name":"Qwen3.8 Omni Flash","vendor":"阿里通义","aliases":[],"patterns":[],"defaultProvider":"aliyun","prices":{"aliyun":{"input":0.81,"cacheRead":0.1,"cacheWrite":0,"output":2.75},"*":{"input":0.81,"cacheRead":0.1,"cacheWrite":0,"output":2.75}},"priceNote":""},"deepseek-v4-pro":{"id":"deepseek-v4-pro","name":"DeepSeek V4 Pro","vendor":"DeepSeek","aliases":["deepseek-v4-pro-0813"],"patterns":["^deepseek-v4-pro(?:-\\d{4,8})?$"],"defaultProvider":"deepseek","prices":{"deepseek":{"input":9,"cacheRead":0.3,"cacheWrite":0,"output":27,"peakRule":"deepseek","offPeak":{"input":4.5,"cacheRead":0.15,"cacheWrite":0,"output":13.5}},"*":{"input":9,"cacheRead":0.3,"cacheWrite":0,"output":27,"peakRule":"deepseek","offPeak":{"input":4.5,"cacheRead":0.15,"cacheWrite":0,"output":13.5}},"tencent":{"input":4.75,"cacheRead":0.16,"cacheWrite":0,"output":14.26}},"priceNote":""},"k3.2-flash":{"id":"k3.2-flash","name":"Kimi K3.2 Flash","vendor":"Kimi","aliases":["kimi-k3.2-flash"],"patterns":[],"defaultProvider":"kimi-cn","prices":{"kimi-cn":{"input":2,"cacheRead":0.04,"cacheWrite":2,"output":8},"*":{"input":2,"cacheRead":0.04,"cacheWrite":2,"output":8}},"priceNote":""},"hy4-flash":{"id":"hy4-flash","name":"混元 HY4 Flash","vendor":"腾讯混元","aliases":["hy4flash"],"patterns":[],"defaultProvider":"tencent","prices":{"tencent":{"input":0.5,"cacheRead":0.02,"cacheWrite":0,"output":2.02},"*":{"input":0.5,"cacheRead":0.02,"cacheWrite":0,"output":2.02}},"priceNote":""},"hy3":{"id":"hy3","name":"混元 HY3","vendor":"腾讯混元","aliases":[],"patterns":[],"defaultProvider":"tencent","prices":{"tencent":{"input":0.95,"cacheRead":0.24,"cacheWrite":0,"output":3.8},"*":{"input":0.95,"cacheRead":0.24,"cacheWrite":0,"output":3.8}},"priceNote":""},"deepseek-flash-economy":{"id":"deepseek-flash-economy","name":"DeepSeek V4.1 Flash Economy","vendor":"DeepSeek","aliases":["deepseek-v4.1-flash-economy"],"patterns":[],"defaultProvider":"tencent","prices":{"tencent":{"input":0.86,"cacheRead":0.02,"cacheWrite":0,"output":3.45},"*":{"input":0.86,"cacheRead":0.02,"cacheWrite":0,"output":3.45}},"priceNote":""},"k2.8-preview":{"id":"k2.8-preview","name":"Kimi K2.8 Preview","vendor":"Kimi","aliases":["kimi-k2.8-preview","kimi-for-coding"],"patterns":[],"defaultProvider":"tencent","prices":{"tencent":{"input":7.2,"cacheRead":1.8,"cacheWrite":0,"output":28.8},"*":{"input":7.2,"cacheRead":1.8,"cacheWrite":0,"output":28.8}},"priceNote":""},"hy4":{"id":"hy4","name":"混元 HY4","vendor":"腾讯混元","aliases":["hy4std"],"patterns":[],"defaultProvider":"tencent","prices":{"tencent":{"input":6,"cacheRead":0.3,"cacheWrite":0,"output":18.01},"*":{"input":6,"cacheRead":0.3,"cacheWrite":0,"output":18.01}},"priceNote":""},"hy4-flash-free":{"id":"hy4-flash-free","name":"混元 HY4 Flash (Free)","vendor":"腾讯混元","aliases":["hy4flash-free"],"patterns":[],"defaultProvider":"free","prices":{"free":{"input":0,"cacheRead":0,"cacheWrite":0,"output":0},"*":{"input":0,"cacheRead":0,"cacheWrite":0,"output":0}},"priceNote":""},"gpt-ada":{"id":"gpt-ada","name":"GPT-Ada","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{},"priceNote":"官方未公开定价（邀请制）"}}};
 const FX_DEFAULT = 7.2;
 const LEGACY_PRICES_KEY = "npnvcy.afgfitmg.prices";
-const ONLINE_PRICES_KEY = "tokmon.onlinePrices.v1";
 const UNMATCHED_KEY = "tokmon.unmatched.v1";
-const ONLINE_FETCH_INTERVAL_MS = 24 * 60 * 60 * 1000;
-const ONLINE_PRICE_URLS = [
-  "https://raw.githubusercontent.com/1977807206/kimicode-tokmon-statusline/main/prices.json",
-  "https://cdn.jsdelivr.net/gh/1977807206/kimicode-tokmon-statusline@main/prices.json",
-];
 const CN_HOLIDAYS_2026 = new Set([
   "01-01", "01-02", "01-03",
   "02-15", "02-16", "02-17", "02-18", "02-19", "02-20", "02-21", "02-22", "02-23",
@@ -206,14 +200,6 @@ function normalizeCatalog(raw) {
   };
 }
 
-function effectiveCatalog(onlineCatalogRaw) {
-  const online = normalizeCatalog(onlineCatalogRaw && onlineCatalogRaw.catalog ? onlineCatalogRaw.catalog : onlineCatalogRaw);
-  if (online && online.updatedAt && online.updatedAt > String(BUILTIN_PRICES.updatedAt || "")) {
-    return { catalog: online, source: "online" };
-  }
-  return { catalog: BUILTIN_PRICES, source: "builtin" };
-}
-
 function getCatalogIndex(catalog) {
   let index = CATALOG_INDEX.get(catalog);
   if (index) return index;
@@ -318,42 +304,14 @@ function normalizeProviderMap(raw) {
   return out;
 }
 
-function migrateLegacyPrices(legacy, catalog) {
-  const source = legacy && typeof legacy === "object" ? legacy : {};
-  const fxValue = Number(source.fx);
-  const fx = Number.isFinite(fxValue) && fxValue > 0 ? fxValue : FX_DEFAULT;
-  const manualRules = [];
-  const legacyModels = source.models && typeof source.models === "object" ? source.models : {};
-  for (const [key, value] of Object.entries(legacyModels)) {
-    if (!value || typeof value !== "object") continue;
-    const hit = catalog ? matchCanonicalModel(catalog, { aliases: {} }, key, null) : null;
-    manualRules.push(normalizeManualRule({
-      id: `legacy-${key}`,
-      targetType: hit ? "canonical" : "keyword",
-      target: hit ? hit.id : key,
-      provider: "*",
-      price: {
-        input: Math.round(pcNum(value.input) * fx * 1e6) / 1e6,
-        cacheRead: Math.round(pcNum(value.cacheRead) * fx * 1e6) / 1e6,
-        cacheWrite: Math.round(pcNum(value.cacheWrite) * fx * 1e6) / 1e6,
-        output: Math.round(pcNum(value.output) * fx * 1e6) / 1e6,
-      },
-      peakRule: value.peak === "deepseek" ? "deepseek" : "",
-    }));
-  }
-  return { fx, manualRules };
-}
-
-function normalizePriceConfig(raw, legacyRaw, catalogInput) {
-  const catalog = catalogInput || BUILTIN_PRICES;
+function normalizePriceConfig(raw, legacyRaw) {
   const isV2 = Boolean(raw && typeof raw === "object" && !Array.isArray(raw)
     && (raw.version === 2 || Array.isArray(raw.manualRules)));
   const source = isV2 ? raw : {};
-  const legacy = !isV2 ? migrateLegacyPrices(legacyRaw, catalog) : null;
-  const fxCandidate = isV2 ? Number(source.fx) : legacy && legacy.fx;
+  const fxCandidate = isV2 ? Number(source.fx) : Number(legacyRaw && legacyRaw.fx);
   const fx = Number.isFinite(fxCandidate) && fxCandidate > 0 ? fxCandidate : FX_DEFAULT;
   const manualRules = [];
-  const rawRules = isV2 ? (Array.isArray(source.manualRules) ? source.manualRules : []) : (legacy ? legacy.manualRules : []);
+  const rawRules = isV2 && Array.isArray(source.manualRules) ? source.manualRules : [];
   for (const item of rawRules) {
     const rule = normalizeManualRule(item);
     if (rule) manualRules.push(rule);
@@ -494,35 +452,11 @@ function computeQuadCostCny(quad, metrics) {
     + pcNum(metrics.output) * quad.output) / 1e6;
 }
 
-async function fetchOnlineCatalog(fetchImpl, timeoutMs) {
-  const timeout = timeoutMs || 8000;
-  let lastError = null;
-  for (const url of ONLINE_PRICE_URLS) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeout);
-    try {
-      const res = await fetchImpl(url, { method: "GET" }, controller.signal);
-      if (!res || res.status !== 200) throw new Error(`HTTP ${res && res.status}`);
-      const data = typeof res.body === "string" ? JSON.parse(res.body) : JSON.parse(await res.text());
-      const catalog = normalizeCatalog(data);
-      if (!catalog || !catalog.updatedAt) throw new Error("价格文件格式无效");
-      return { catalog, fetchedAt: Date.now() };
-    } catch (error) {
-      lastError = error;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-  throw lastError || new Error("在线价格拉取失败");
-}
-
 return {
   BUILTIN_PRICES,
   FX_DEFAULT,
   LEGACY_PRICES_KEY,
-  ONLINE_PRICES_KEY,
   UNMATCHED_KEY,
-  ONLINE_FETCH_INTERVAL_MS,
   PROVIDER_OPTIONS,
   DEFAULT_PROVIDER_MAP,
   isPeakAt,
@@ -531,7 +465,6 @@ return {
   isNonLlmCall,
   normalizeQuad,
   normalizeCatalog,
-  effectiveCatalog,
   matchCanonicalModel,
   normalizeManualRule,
   normalizePriceConfig,
@@ -539,7 +472,6 @@ return {
   resolveStepPrice,
   quadAtTime,
   computeQuadCostCny,
-  fetchOnlineCatalog,
 };
 })();
 /* PRICE_CORE_END */
@@ -945,13 +877,8 @@ function createBar(ctx, container, getSettings) {
   const cleanupRef = { value: null };
   let alive = true;
   let settings = normalizeSettings(getSettings());
-  let catalogChoice = { catalog: TokmonPriceCore.BUILTIN_PRICES, source: "builtin" };
-  let priceConfig = TokmonPriceCore.normalizePriceConfig(null, null, catalogChoice.catalog);
-  let rawPriceStored = null;
-  let legacyPriceStored = null;
-  let onlineCatalogStored = null;
-  let onlineFetchedAt = 0;
-  let onlineFetchBusy = false;
+  let priceConfig = TokmonPriceCore.normalizePriceConfig(null, null);
+  let legacyPriceStoredCache = null;
   let unmatchedWriteAt = 0;
   let geometryVisible = false;
   let hasContent = false;
@@ -1349,7 +1276,7 @@ function createBar(ctx, container, getSettings) {
     const PC = TokmonPriceCore;
     const config = priceConfig;
     const fx = config.fx;
-    const catalog = catalogChoice.catalog;
+    const catalog = TokmonPriceCore.BUILTIN_PRICES;
     const modelMap = new Map();
     const unmatchedSession = new Map();
     let totalCny = 0;
@@ -1414,11 +1341,10 @@ function createBar(ctx, container, getSettings) {
     let text = "未计价";
     if (pricedSteps > 0) text = fmtMoney(totalCny) + (unpricedSteps > 0 ? "+" : "");
 
-    const catalogLabel = catalogChoice.source === "online" ? "在线价格库" : "内置价格库";
     const updatedLabel = catalog.updatedAt ? String(catalog.updatedAt).slice(0, 16).replace("T", " ") + " UTC" : "未知时间";
     const lines = [
       "按模型单价估算合计 " + fmtMoney(totalCny) + "（人民币 ¥" + fmtNum(totalCny) + " ≈ 美元 $" + fmtNum(totalUsd) + "，1 USD = " + fx + " CNY；" + pricedSteps + " 次已计价）",
-      catalogLabel + "（更新于 " + updatedLabel + "）",
+      "内置价格库（更新于 " + updatedLabel + "）",
     ];
     const models = Array.from(modelMap.values()).sort((a, b) => (b.cny - a.cny) || (b.tokens - a.tokens));
     for (const item of models.slice(0, 8)) {
@@ -1924,7 +1850,6 @@ function createBar(ctx, container, getSettings) {
   let quotaTimer = null;
   let magpieTimer = null;
   let resizeTimer = null;
-  let onlineTimer = null;
 
   function onResize() {
     if (resizeTimer) return;
@@ -1947,11 +1872,6 @@ function createBar(ctx, container, getSettings) {
   }
   document.addEventListener("visibilitychange", onVisibility);
 
-  function applyStoredPriceState() {
-    catalogChoice = TokmonPriceCore.effectiveCatalog(onlineCatalogStored);
-    priceConfig = TokmonPriceCore.normalizePriceConfig(rawPriceStored, legacyPriceStored, catalogChoice.catalog);
-  }
-
   function persistUnmatchedModels(unmatchedMap) {
     const now = Date.now();
     if (now - unmatchedWriteAt < 300_000) return;
@@ -1962,37 +1882,16 @@ function createBar(ctx, container, getSettings) {
     try { ctx.storage.set(TokmonPriceCore.UNMATCHED_KEY, { updatedAt: now, items }).catch(() => {}); } catch { /* ignore */ }
   }
 
-  async function maybeRefreshOnlinePrices(force) {
-    if (!alive || onlineFetchBusy) return;
-    if (!force && onlineFetchedAt && Date.now() - onlineFetchedAt < TokmonPriceCore.ONLINE_FETCH_INTERVAL_MS) return;
-    onlineFetchBusy = true;
-    try {
-      const result = await TokmonPriceCore.fetchOnlineCatalog((url, init) => netFetch(url, init, 8000), 8000);
-      if (!alive) return;
-      onlineCatalogStored = result.catalog;
-      onlineFetchedAt = result.fetchedAt;
-      await ctx.storage.set(TokmonPriceCore.ONLINE_PRICES_KEY, { catalog: result.catalog, fetchedAt: result.fetchedAt });
-      if (!alive) return;
-      applyStoredPriceState();
-      render();
-    } catch { /* 拉取失败静默回退内置或缓存 */ } finally {
-      onlineFetchBusy = false;
-    }
-  }
-
   function onPrices(event) {
-    if (event && event.detail && typeof event.detail === "object") rawPriceStored = event.detail;
-    Promise.all([
-      ctx.storage.get(PRICES_KEY).catch(() => rawPriceStored),
-      ctx.storage.get(TokmonPriceCore.ONLINE_PRICES_KEY).catch(() => onlineCatalogStored),
-    ]).then(([stored, storedOnline]) => {
+    const detail = event && event.detail;
+    if (detail && typeof detail === "object") {
+      priceConfig = TokmonPriceCore.normalizePriceConfig(detail, legacyPriceStoredCache);
+      render();
+      return;
+    }
+    ctx.storage.get(PRICES_KEY).then((stored) => {
       if (!alive) return;
-      if (stored && typeof stored === "object") rawPriceStored = stored;
-      if (storedOnline && storedOnline.catalog) {
-        onlineCatalogStored = storedOnline.catalog;
-        onlineFetchedAt = Number(storedOnline.fetchedAt) || 0;
-      }
-      applyStoredPriceState();
+      priceConfig = TokmonPriceCore.normalizePriceConfig(stored, legacyPriceStoredCache);
       render();
     }).catch(() => {});
   }
@@ -2012,7 +1911,6 @@ function createBar(ctx, container, getSettings) {
     clearInterval(quotaTimer);
     clearInterval(magpieTimer);
     clearInterval(magpieHistoryTimer);
-    clearInterval(onlineTimer);
     clearTimeout(resizeTimer);
     window.removeEventListener("resize", onResize);
     document.removeEventListener("visibilitychange", onVisibility);
@@ -2051,20 +1949,12 @@ function createBar(ctx, container, getSettings) {
   Promise.all([
     ctx.storage.get(PRICES_KEY).catch(() => null),
     ctx.storage.get(TokmonPriceCore.LEGACY_PRICES_KEY).catch(() => null),
-    ctx.storage.get(TokmonPriceCore.ONLINE_PRICES_KEY).catch(() => null),
-  ]).then(([stored, legacyStored, storedOnline]) => {
+  ]).then(([stored, legacyStored]) => {
     if (!alive) return;
-    rawPriceStored = stored || null;
-    legacyPriceStored = legacyStored || null;
-    if (storedOnline && storedOnline.catalog) {
-      onlineCatalogStored = storedOnline.catalog;
-      onlineFetchedAt = Number(storedOnline.fetchedAt) || 0;
-    }
-    applyStoredPriceState();
+    legacyPriceStoredCache = legacyStored || null;
+    priceConfig = TokmonPriceCore.normalizePriceConfig(stored, legacyPriceStoredCache);
     render();
-    void maybeRefreshOnlinePrices(false);
-  }).catch(() => { void maybeRefreshOnlinePrices(false); });
-  onlineTimer = setInterval(() => { void maybeRefreshOnlinePrices(false); }, 60 * 60 * 1000);
+  }).catch(() => {});
   tickTimer = setInterval(tick, 1000);
   quotaTimer = setInterval(refreshQuota, QUOTA_REFRESH_MS);
   magpieTimer = setInterval(refreshMagpie, MAGPIE_REFRESH_MS);

@@ -10,7 +10,7 @@
 
 打开 Kimi Code 的「设置 → 插件 → KimiCode+ → 安装本地增强插件」，选本仓库目录，或下载 [Releases](https://github.com/1977807206/kimicode-tokmon-statusline/releases) 里的 zip 后选压缩包，确认能力清单并启用。
 
-显示项、汇率与费用单价在「设置 → 插件 → KimiCode+ → Tokmon 状态栏 → 设置」里调整（支持手动定价、供应商价格映射、渠道套餐内计 0 和模型名称映射）。价格库每日自动抓取更新并发布到仓库 `prices.json`，插件每 24 小时拉取一次，拉不到时用内置价格库。
+显示项、汇率与费用单价在「设置 → 插件 → KimiCode+ → Tokmon 状态栏 → 设置」里调整（支持手动定价、供应商价格映射、渠道套餐内计 0 和模型名称映射）。价格库内置在插件中，需要更新时运行 `scripts/update-prices.mjs` 重新抓取并升级版本。
 
 ## 功能
 

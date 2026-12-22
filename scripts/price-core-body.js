@@ -1,12 +1,6 @@
 const FX_DEFAULT = 7.2;
 const LEGACY_PRICES_KEY = "npnvcy.afgfitmg.prices";
-const ONLINE_PRICES_KEY = "tokmon.onlinePrices.v1";
 const UNMATCHED_KEY = "tokmon.unmatched.v1";
-const ONLINE_FETCH_INTERVAL_MS = 24 * 60 * 60 * 1000;
-const ONLINE_PRICE_URLS = [
-  "https://raw.githubusercontent.com/1977807206/kimicode-tokmon-statusline/main/prices.json",
-  "https://cdn.jsdelivr.net/gh/1977807206/kimicode-tokmon-statusline@main/prices.json",
-];
 const CN_HOLIDAYS_2026 = new Set([
   "01-01", "01-02", "01-03",
   "02-15", "02-16", "02-17", "02-18", "02-19", "02-20", "02-21", "02-22", "02-23",
@@ -186,14 +180,6 @@ function normalizeCatalog(raw) {
   };
 }
 
-function effectiveCatalog(onlineCatalogRaw) {
-  const online = normalizeCatalog(onlineCatalogRaw && onlineCatalogRaw.catalog ? onlineCatalogRaw.catalog : onlineCatalogRaw);
-  if (online && online.updatedAt && online.updatedAt > String(BUILTIN_PRICES.updatedAt || "")) {
-    return { catalog: online, source: "online" };
-  }
-  return { catalog: BUILTIN_PRICES, source: "builtin" };
-}
-
 function getCatalogIndex(catalog) {
   let index = CATALOG_INDEX.get(catalog);
   if (index) return index;
@@ -298,42 +284,14 @@ function normalizeProviderMap(raw) {
   return out;
 }
 
-function migrateLegacyPrices(legacy, catalog) {
-  const source = legacy && typeof legacy === "object" ? legacy : {};
-  const fxValue = Number(source.fx);
-  const fx = Number.isFinite(fxValue) && fxValue > 0 ? fxValue : FX_DEFAULT;
-  const manualRules = [];
-  const legacyModels = source.models && typeof source.models === "object" ? source.models : {};
-  for (const [key, value] of Object.entries(legacyModels)) {
-    if (!value || typeof value !== "object") continue;
-    const hit = catalog ? matchCanonicalModel(catalog, { aliases: {} }, key, null) : null;
-    manualRules.push(normalizeManualRule({
-      id: `legacy-${key}`,
-      targetType: hit ? "canonical" : "keyword",
-      target: hit ? hit.id : key,
-      provider: "*",
-      price: {
-        input: Math.round(pcNum(value.input) * fx * 1e6) / 1e6,
-        cacheRead: Math.round(pcNum(value.cacheRead) * fx * 1e6) / 1e6,
-        cacheWrite: Math.round(pcNum(value.cacheWrite) * fx * 1e6) / 1e6,
-        output: Math.round(pcNum(value.output) * fx * 1e6) / 1e6,
-      },
-      peakRule: value.peak === "deepseek" ? "deepseek" : "",
-    }));
-  }
-  return { fx, manualRules };
-}
-
-function normalizePriceConfig(raw, legacyRaw, catalogInput) {
-  const catalog = catalogInput || BUILTIN_PRICES;
+function normalizePriceConfig(raw, legacyRaw) {
   const isV2 = Boolean(raw && typeof raw === "object" && !Array.isArray(raw)
     && (raw.version === 2 || Array.isArray(raw.manualRules)));
   const source = isV2 ? raw : {};
-  const legacy = !isV2 ? migrateLegacyPrices(legacyRaw, catalog) : null;
-  const fxCandidate = isV2 ? Number(source.fx) : legacy && legacy.fx;
+  const fxCandidate = isV2 ? Number(source.fx) : Number(legacyRaw && legacyRaw.fx);
   const fx = Number.isFinite(fxCandidate) && fxCandidate > 0 ? fxCandidate : FX_DEFAULT;
   const manualRules = [];
-  const rawRules = isV2 ? (Array.isArray(source.manualRules) ? source.manualRules : []) : (legacy ? legacy.manualRules : []);
+  const rawRules = isV2 && Array.isArray(source.manualRules) ? source.manualRules : [];
   for (const item of rawRules) {
     const rule = normalizeManualRule(item);
     if (rule) manualRules.push(rule);
@@ -474,35 +432,11 @@ function computeQuadCostCny(quad, metrics) {
     + pcNum(metrics.output) * quad.output) / 1e6;
 }
 
-async function fetchOnlineCatalog(fetchImpl, timeoutMs) {
-  const timeout = timeoutMs || 8000;
-  let lastError = null;
-  for (const url of ONLINE_PRICE_URLS) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeout);
-    try {
-      const res = await fetchImpl(url, { method: "GET" }, controller.signal);
-      if (!res || res.status !== 200) throw new Error(`HTTP ${res && res.status}`);
-      const data = typeof res.body === "string" ? JSON.parse(res.body) : JSON.parse(await res.text());
-      const catalog = normalizeCatalog(data);
-      if (!catalog || !catalog.updatedAt) throw new Error("价格文件格式无效");
-      return { catalog, fetchedAt: Date.now() };
-    } catch (error) {
-      lastError = error;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-  throw lastError || new Error("在线价格拉取失败");
-}
-
 return {
   BUILTIN_PRICES,
   FX_DEFAULT,
   LEGACY_PRICES_KEY,
-  ONLINE_PRICES_KEY,
   UNMATCHED_KEY,
-  ONLINE_FETCH_INTERVAL_MS,
   PROVIDER_OPTIONS,
   DEFAULT_PROVIDER_MAP,
   isPeakAt,
@@ -511,7 +445,6 @@ return {
   isNonLlmCall,
   normalizeQuad,
   normalizeCatalog,
-  effectiveCatalog,
   matchCanonicalModel,
   normalizeManualRule,
   normalizePriceConfig,
@@ -519,5 +452,4 @@ return {
   resolveStepPrice,
   quadAtTime,
   computeQuadCostCny,
-  fetchOnlineCatalog,
 };
