@@ -4,7 +4,7 @@
 
 const SETTINGS_KEY = "tokmon.settings.v1";
 const SETTINGS_EVENT = "tokmon-statusline:settings";
-const PRICES_KEY = "npnvcy.afgfitmg.prices";
+const PRICES_KEY = "tokmon.prices.v2";
 const PRICES_EVENT = "tokmon-statusline:prices";
 const BAR_HEIGHT = 18;
 const QUOTA_REFRESH_MS = 60_000;
@@ -15,12 +15,18 @@ const QUOTA_STALE_MS = 10 * 60_000;
 const REQUEST_TIMEOUT_MS = 12_000;
 const QUOTA_TIMEOUT_MS = 32_000;
 
-// 内置模型单价（USD / 百万 token），初始值取自本地 Magpie 内置 models.dev 目录与实际用量记录；
-// 可在插件设置页编辑，或从本地 Magpie 调用记录重新推算。没有单价的调用记为未计价。
+/* PRICE_CORE_START */
+const TokmonPriceCore = (() => {
+const BUILTIN_PRICES = {"version":1,"updatedAt":"2026-12-22T07:37:01.456Z","cutoffDate":"2026-06-22","models":{"gpt-6-luna":{"id":"gpt-6-luna","name":"GPT-6 Luna","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":0.72,"cacheRead":0.07,"cacheWrite":0.9,"output":3.6},"*":{"input":0.72,"cacheRead":0.07,"cacheWrite":0.9,"output":3.6}},"priceNote":""},"gpt-6.2-astra":{"id":"gpt-6.2-astra","name":"GPT-6.2 Astra","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":57.6,"cacheRead":2.88,"cacheWrite":72,"output":288},"*":{"input":57.6,"cacheRead":2.88,"cacheWrite":72,"output":288}},"priceNote":""},"gpt-daybreak-blue-latest":{"id":"gpt-daybreak-blue-latest","name":"Daybreak Blue","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":216},"*":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":216}},"priceNote":""},"gpt-6.2-sol":{"id":"gpt-6.2-sol","name":"GPT-6.2 Sol","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72},"*":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72}},"priceNote":""},"gpt-6.1-sol":{"id":"gpt-6.1-sol","name":"GPT-6.1 Sol","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72},"*":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72}},"priceNote":""},"gpt-5.6":{"id":"gpt-5.6","name":"GPT-5.6","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":216},"*":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":216}},"priceNote":""},"gpt-daybreak-red-latest":{"id":"gpt-daybreak-red-latest","name":"Daybreak Red","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":90,"cacheRead":9,"cacheWrite":112.5,"output":540},"*":{"input":90,"cacheRead":9,"cacheWrite":112.5,"output":540}},"priceNote":""},"gpt-6-astra":{"id":"gpt-6-astra","name":"GPT-6 Astra","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":72,"cacheRead":7.2,"cacheWrite":90,"output":360},"*":{"input":72,"cacheRead":7.2,"cacheWrite":90,"output":360}},"priceNote":""},"gpt-5.6-terra":{"id":"gpt-5.6-terra","name":"GPT-5.6 Terra","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":14.4,"cacheRead":1.44,"cacheWrite":18,"output":86.4},"*":{"input":14.4,"cacheRead":1.44,"cacheWrite":18,"output":86.4}},"priceNote":""},"gpt-5.6-sol":{"id":"gpt-5.6-sol","name":"GPT-5.6 Sol","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":216},"*":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":216}},"priceNote":""},"gpt-6.3-astra":{"id":"gpt-6.3-astra","name":"GPT-6.3 Astra","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":57.6,"cacheRead":2.88,"cacheWrite":72,"output":288},"*":{"input":57.6,"cacheRead":2.88,"cacheWrite":72,"output":288}},"priceNote":""},"gpt-5.6-luna":{"id":"gpt-5.6-luna","name":"GPT-5.6 Luna","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":1.44,"cacheRead":0.14,"cacheWrite":1.8,"output":8.64},"*":{"input":1.44,"cacheRead":0.14,"cacheWrite":1.8,"output":8.64}},"priceNote":""},"gpt-6-sol":{"id":"gpt-6-sol","name":"GPT-6 Sol","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":14.4,"cacheRead":1.44,"cacheWrite":18,"output":72},"*":{"input":14.4,"cacheRead":1.44,"cacheWrite":18,"output":72}},"priceNote":""},"gpt-6.1-terra":{"id":"gpt-6.1-terra","name":"GPT-6.1 Terra","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{"openai":{"input":7.2,"cacheRead":0.36,"cacheWrite":9,"output":36},"*":{"input":7.2,"cacheRead":0.36,"cacheWrite":9,"output":36}},"priceNote":""},"claude-fable-5-2":{"id":"claude-fable-5-2","name":"Claude Fable 5.2","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":57.6,"cacheRead":1.44,"cacheWrite":72,"output":288},"*":{"input":57.6,"cacheRead":1.44,"cacheWrite":72,"output":288}},"priceNote":""},"claude-fable-5-1":{"id":"claude-fable-5-1","name":"Claude Fable 5.1","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":72,"cacheRead":1.8,"cacheWrite":90,"output":360},"*":{"input":72,"cacheRead":1.8,"cacheWrite":90,"output":360}},"priceNote":""},"claude-sonnet-5":{"id":"claude-sonnet-5","name":"Claude Sonnet 5","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":14.4,"cacheRead":1.44,"cacheWrite":18,"output":72},"*":{"input":14.4,"cacheRead":1.44,"cacheWrite":18,"output":72}},"priceNote":""},"claude-sonnet-5-6":{"id":"claude-sonnet-5-6","name":"Claude Sonnet 5.6","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72},"*":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72}},"priceNote":""},"claude-opus-5-5":{"id":"claude-opus-5-5","name":"Claude Opus 5.5","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":28.8,"cacheRead":1.44,"cacheWrite":36,"output":144},"*":{"input":28.8,"cacheRead":1.44,"cacheWrite":36,"output":144}},"priceNote":""},"claude-sonnet-5-5":{"id":"claude-sonnet-5-5","name":"Claude Sonnet 5.5","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72},"*":{"input":14.4,"cacheRead":0.72,"cacheWrite":18,"output":72}},"priceNote":""},"claude-opus-5":{"id":"claude-opus-5","name":"Claude Opus 5","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":180},"*":{"input":36,"cacheRead":3.6,"cacheWrite":45,"output":180}},"priceNote":""},"claude-opus-5-6":{"id":"claude-opus-5-6","name":"Claude Opus 5.6","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":28.8,"cacheRead":1.44,"cacheWrite":36,"output":144},"*":{"input":28.8,"cacheRead":1.44,"cacheWrite":36,"output":144}},"priceNote":""},"claude-haiku-5-5":{"id":"claude-haiku-5-5","name":"Claude Haiku 5.5","vendor":"Anthropic","aliases":[],"patterns":[],"defaultProvider":"anthropic","prices":{"anthropic":{"input":0.72,"cacheRead":0.07,"cacheWrite":0.9,"output":3.6},"*":{"input":0.72,"cacheRead":0.07,"cacheWrite":0.9,"output":3.6}},"priceNote":""},"gemini-4-hydrogen":{"id":"gemini-4-hydrogen","name":"Gemini 4 Hydrogen","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":10.8,"cacheRead":0.54,"cacheWrite":0,"output":54},"*":{"input":10.8,"cacheRead":0.54,"cacheWrite":0,"output":54}},"priceNote":""},"gemini-flash-lite-latest":{"id":"gemini-flash-lite-latest","name":"Gemini Flash-Lite Latest","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":2.16,"cacheRead":0.22,"cacheWrite":0,"output":18},"*":{"input":2.16,"cacheRead":0.22,"cacheWrite":0,"output":18}},"priceNote":""},"gemini-4-carbon":{"id":"gemini-4-carbon","name":"Gemini 4 Carbon","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":28.8,"cacheRead":1.44,"cacheWrite":0,"output":144},"*":{"input":28.8,"cacheRead":1.44,"cacheWrite":0,"output":144}},"priceNote":""},"gemini-3.7-flash":{"id":"gemini-3.7-flash","name":"Gemini 3.7 Flash","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54},"*":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54}},"priceNote":""},"gemini-helium":{"id":"gemini-helium","name":"Gemini Helium","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":10.8,"cacheRead":0.54,"cacheWrite":0,"output":54},"*":{"input":10.8,"cacheRead":0.54,"cacheWrite":0,"output":54}},"priceNote":""},"gemini-3.5-flash-lite":{"id":"gemini-3.5-flash-lite","name":"Gemini 3.5 Flash Lite","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":2.16,"cacheRead":0.22,"cacheWrite":0,"output":18},"*":{"input":2.16,"cacheRead":0.22,"cacheWrite":0,"output":18}},"priceNote":""},"gemini-flash-latest":{"id":"gemini-flash-latest","name":"Gemini Flash Latest","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54},"*":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54}},"priceNote":""},"gemini-4-neon":{"id":"gemini-4-neon","name":"Gemini 4 Neon","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":21.6,"cacheRead":1.08,"cacheWrite":0,"output":108},"*":{"input":21.6,"cacheRead":1.08,"cacheWrite":0,"output":108}},"priceNote":""},"gemini-3.8-flash":{"id":"gemini-3.8-flash","name":"Gemini 3.8 Flash","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54},"*":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54}},"priceNote":""},"gemini-4-argon":{"id":"gemini-4-argon","name":"Gemini 4 Argon","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":28.8,"cacheRead":1.44,"cacheWrite":0,"output":144},"*":{"input":28.8,"cacheRead":1.44,"cacheWrite":0,"output":144}},"priceNote":""},"gemini-3.6-flash":{"id":"gemini-3.6-flash","name":"Gemini 3.6 Flash","vendor":"Google","aliases":[],"patterns":[],"defaultProvider":"google","prices":{"google":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54},"*":{"input":10.8,"cacheRead":1.08,"cacheWrite":0,"output":54}},"priceNote":""},"grok-4.6":{"id":"grok-4.6","name":"Grok 4.6","vendor":"xAI","aliases":[],"patterns":[],"defaultProvider":"xai","prices":{"xai":{"input":14.4,"cacheRead":3.6,"cacheWrite":0,"output":43.2},"*":{"input":14.4,"cacheRead":3.6,"cacheWrite":0,"output":43.2}},"priceNote":""},"grok-4.7":{"id":"grok-4.7","name":"Grok 4.7","vendor":"xAI","aliases":[],"patterns":[],"defaultProvider":"xai","prices":{"xai":{"input":14.4,"cacheRead":3.6,"cacheWrite":0,"output":43.2},"*":{"input":14.4,"cacheRead":3.6,"cacheWrite":0,"output":43.2}},"priceNote":""},"grok-4.5":{"id":"grok-4.5","name":"Grok 4.5","vendor":"xAI","aliases":[],"patterns":[],"defaultProvider":"xai","prices":{"xai":{"input":14.4,"cacheRead":2.16,"cacheWrite":0,"output":43.2},"*":{"input":14.4,"cacheRead":2.16,"cacheWrite":0,"output":43.2}},"priceNote":""},"glm-5.4":{"id":"glm-5.4","name":"GLM-5.4","vendor":"智谱","aliases":[],"patterns":[],"defaultProvider":"zai","prices":{"zai":{"input":10.08,"cacheRead":1.87,"cacheWrite":0,"output":31.68},"*":{"input":10.08,"cacheRead":1.87,"cacheWrite":0,"output":31.68},"tencent":{"input":10.08,"cacheRead":1.87,"cacheWrite":0,"output":31.68}},"priceNote":""},"glm-5.3-flashx-legal":{"id":"glm-5.3-flashx-legal","name":"GLM-5.3-FlashX-Legal","vendor":"智谱","aliases":[],"patterns":[],"defaultProvider":"zai","prices":{"zai":{"input":2.66,"cacheRead":0.54,"cacheWrite":0,"output":9},"*":{"input":2.66,"cacheRead":0.54,"cacheWrite":0,"output":9}},"priceNote":""},"glm-5.3":{"id":"glm-5.3","name":"GLM-5.3","vendor":"智谱","aliases":[],"patterns":[],"defaultProvider":"zai","prices":{"zai":{"input":10.08,"cacheRead":1.87,"cacheWrite":0,"output":31.68},"*":{"input":10.08,"cacheRead":1.87,"cacheWrite":0,"output":31.68},"tencent":{"input":10.08,"cacheRead":1.87,"cacheWrite":0,"output":31.68}},"priceNote":""},"glm-5.3-flash":{"id":"glm-5.3-flash","name":"GLM-5.3-Flash","vendor":"智谱","aliases":[],"patterns":[],"defaultProvider":"zai","prices":{"zai":{"input":1.08,"cacheRead":0.22,"cacheWrite":0,"output":3.6},"*":{"input":1.08,"cacheRead":0.22,"cacheWrite":0,"output":3.6},"tencent":{"input":1.08,"cacheRead":0.22,"cacheWrite":0,"output":3.6}},"priceNote":""},"glm-5.3-flashx":{"id":"glm-5.3-flashx","name":"GLM-5.3-FlashX","vendor":"智谱","aliases":[],"patterns":[],"defaultProvider":"zai","prices":{"zai":{"input":2.66,"cacheRead":0.54,"cacheWrite":0,"output":9},"*":{"input":2.66,"cacheRead":0.54,"cacheWrite":0,"output":9},"tencent":{"input":2.66,"cacheRead":0.54,"cacheWrite":0,"output":9}},"priceNote":""},"k3.1-pro-highspeed":{"id":"k3.1-pro-highspeed","name":"Kimi K3.1 Pro Highspeed","vendor":"Kimi","aliases":["kimi-k3.1-pro-highspeed"],"patterns":[],"defaultProvider":"kimi-cn","prices":{"kimi-cn":{"input":26,"cacheRead":1.3,"cacheWrite":26,"output":136},"*":{"input":26,"cacheRead":1.3,"cacheWrite":26,"output":136},"tencent":{"input":28.8,"cacheRead":1.44,"cacheWrite":28.8,"output":144}},"priceNote":""},"k3":{"id":"k3","name":"Kimi K3","vendor":"Kimi","aliases":["kimi-k3"],"patterns":[],"defaultProvider":"kimi-cn","prices":{"kimi-cn":{"input":20,"cacheRead":2,"cacheWrite":20,"output":100},"*":{"input":20,"cacheRead":2,"cacheWrite":20,"output":100},"tencent":{"input":21.6,"cacheRead":2.16,"cacheWrite":21.6,"output":108}},"priceNote":""},"k3.1-pro":{"id":"k3.1-pro","name":"Kimi K3.1 Pro","vendor":"Kimi","aliases":["kimi-k3.1-pro"],"patterns":[],"defaultProvider":"kimi-cn","prices":{"kimi-cn":{"input":13,"cacheRead":1.3,"cacheWrite":13,"output":68},"*":{"input":13,"cacheRead":1.3,"cacheWrite":13,"output":68},"tencent":{"input":14.4,"cacheRead":1.44,"cacheWrite":14.4,"output":72}},"priceNote":""},"minimax-m4":{"id":"minimax-m4","name":"MiniMax-M4","vendor":"MiniMax","aliases":[],"patterns":[],"defaultProvider":"minimax","prices":{"minimax":{"input":5,"cacheRead":0.3,"cacheWrite":null,"output":20},"*":{"input":5,"cacheRead":0.3,"cacheWrite":null,"output":20},"tencent":{"input":5.76,"cacheRead":0.36,"cacheWrite":0,"output":22.32}},"priceNote":""},"deepseek-flash":{"id":"deepseek-flash","name":"DeepSeek V4.1 Flash","vendor":"DeepSeek","aliases":["deepseek-v4.1-flash","deepseek-v4-flash","deepseek-v4-flash-vision-exp"],"patterns":["^deepseek-v4[.-]1-flash(?:-(?:\\d{4,8}|sg|us|eu))?$","^deepseek-v4-flash(?:-\\d{4,8})?$","^deepseek-flash(?:-\\d{4,8})?$"],"defaultProvider":"deepseek","prices":{"deepseek":{"input":2,"cacheRead":0.04,"cacheWrite":0,"output":8,"peakRule":"deepseek","offPeak":{"input":1,"cacheRead":0.02,"cacheWrite":0,"output":4}},"*":{"input":2,"cacheRead":0.04,"cacheWrite":0,"output":8,"peakRule":"deepseek","offPeak":{"input":1,"cacheRead":0.02,"cacheWrite":0,"output":4}},"tencent":{"input":1.08,"cacheRead":0.02,"cacheWrite":0,"output":4.32}},"priceNote":""},"minimax-m3.1-flash":{"id":"minimax-m3.1-flash","name":"MiniMax-M3.1-Flash","vendor":"MiniMax","aliases":[],"patterns":[],"defaultProvider":"minimax","prices":{"minimax":{"input":1,"cacheRead":0.1,"cacheWrite":null,"output":4},"*":{"input":1,"cacheRead":0.1,"cacheWrite":null,"output":4},"tencent":{"input":1.08,"cacheRead":0.11,"cacheWrite":0,"output":4.32}},"priceNote":""},"minimax-m4-highspeed":{"id":"minimax-m4-highspeed","name":"MiniMax-M4-Highspeed","vendor":"MiniMax","aliases":[],"patterns":[],"defaultProvider":"minimax","prices":{"minimax":{"input":10,"cacheRead":0.6,"cacheWrite":null,"output":40},"*":{"input":10,"cacheRead":0.6,"cacheWrite":null,"output":40},"tencent":{"input":11.52,"cacheRead":0.72,"cacheWrite":0,"output":44.64}},"priceNote":""},"qwen3.7-flash":{"id":"qwen3.7-flash","name":"Qwen3.7 Flash","vendor":"阿里通义","aliases":[],"patterns":[],"defaultProvider":"aliyun","prices":{"aliyun":{"input":0.21,"cacheRead":0.04,"cacheWrite":0.27,"output":0.85},"*":{"input":0.21,"cacheRead":0.04,"cacheWrite":0.27,"output":0.85}},"priceNote":""},"qwen4-max":{"id":"qwen4-max","name":"Qwen4 Max","vendor":"阿里通义","aliases":[],"patterns":[],"defaultProvider":"aliyun","prices":{"aliyun":{"input":10.78,"cacheRead":0.54,"cacheWrite":13.47,"output":32.34},"*":{"input":10.78,"cacheRead":0.54,"cacheWrite":13.47,"output":32.34}},"priceNote":""},"qwen4-35b-a3b":{"id":"qwen4-35b-a3b","name":"Qwen4 35B-A3B","vendor":"阿里通义","aliases":[],"patterns":[],"defaultProvider":"aliyun","prices":{"aliyun":{"input":0.43,"cacheRead":0.02,"cacheWrite":0.54,"output":2.59},"*":{"input":0.43,"cacheRead":0.02,"cacheWrite":0.54,"output":2.59}},"priceNote":""},"qwen3.8-max":{"id":"qwen3.8-max","name":"Qwen3.8 Max","vendor":"阿里通义","aliases":[],"patterns":[],"defaultProvider":"aliyun","prices":{"aliyun":{"input":12.8,"cacheRead":1.6,"cacheWrite":16,"output":38.39},"*":{"input":12.8,"cacheRead":1.6,"cacheWrite":16,"output":38.39}},"priceNote":""},"qwen3.8-flash":{"id":"qwen3.8-flash","name":"Qwen3.8 Flash","vendor":"阿里通义","aliases":[],"patterns":[],"defaultProvider":"aliyun","prices":{"aliyun":{"input":0.86,"cacheRead":0.11,"cacheWrite":1.34,"output":2.89},"*":{"input":0.86,"cacheRead":0.11,"cacheWrite":1.34,"output":2.89}},"priceNote":""},"qwen3.8-omni-flash":{"id":"qwen3.8-omni-flash","name":"Qwen3.8 Omni Flash","vendor":"阿里通义","aliases":[],"patterns":[],"defaultProvider":"aliyun","prices":{"aliyun":{"input":0.81,"cacheRead":0.1,"cacheWrite":0,"output":2.75},"*":{"input":0.81,"cacheRead":0.1,"cacheWrite":0,"output":2.75}},"priceNote":""},"deepseek-v4-pro":{"id":"deepseek-v4-pro","name":"DeepSeek V4 Pro","vendor":"DeepSeek","aliases":["deepseek-v4-pro-0813"],"patterns":["^deepseek-v4-pro(?:-\\d{4,8})?$"],"defaultProvider":"deepseek","prices":{"deepseek":{"input":9,"cacheRead":0.3,"cacheWrite":0,"output":27,"peakRule":"deepseek","offPeak":{"input":4.5,"cacheRead":0.15,"cacheWrite":0,"output":13.5}},"*":{"input":9,"cacheRead":0.3,"cacheWrite":0,"output":27,"peakRule":"deepseek","offPeak":{"input":4.5,"cacheRead":0.15,"cacheWrite":0,"output":13.5}},"tencent":{"input":4.75,"cacheRead":0.16,"cacheWrite":0,"output":14.26}},"priceNote":""},"k3.2-flash":{"id":"k3.2-flash","name":"Kimi K3.2 Flash","vendor":"Kimi","aliases":["kimi-k3.2-flash"],"patterns":[],"defaultProvider":"kimi-cn","prices":{"kimi-cn":{"input":2,"cacheRead":0.04,"cacheWrite":2,"output":8},"*":{"input":2,"cacheRead":0.04,"cacheWrite":2,"output":8}},"priceNote":""},"hy4-flash":{"id":"hy4-flash","name":"混元 HY4 Flash","vendor":"腾讯混元","aliases":["hy4flash"],"patterns":[],"defaultProvider":"tencent","prices":{"tencent":{"input":0.5,"cacheRead":0.02,"cacheWrite":0,"output":2.02},"*":{"input":0.5,"cacheRead":0.02,"cacheWrite":0,"output":2.02}},"priceNote":""},"hy3":{"id":"hy3","name":"混元 HY3","vendor":"腾讯混元","aliases":[],"patterns":[],"defaultProvider":"tencent","prices":{"tencent":{"input":0.95,"cacheRead":0.24,"cacheWrite":0,"output":3.8},"*":{"input":0.95,"cacheRead":0.24,"cacheWrite":0,"output":3.8}},"priceNote":""},"deepseek-flash-economy":{"id":"deepseek-flash-economy","name":"DeepSeek V4.1 Flash Economy","vendor":"DeepSeek","aliases":["deepseek-v4.1-flash-economy"],"patterns":[],"defaultProvider":"tencent","prices":{"tencent":{"input":0.86,"cacheRead":0.02,"cacheWrite":0,"output":3.45},"*":{"input":0.86,"cacheRead":0.02,"cacheWrite":0,"output":3.45}},"priceNote":""},"k2.8-preview":{"id":"k2.8-preview","name":"Kimi K2.8 Preview","vendor":"Kimi","aliases":["kimi-k2.8-preview","kimi-for-coding"],"patterns":[],"defaultProvider":"tencent","prices":{"tencent":{"input":7.2,"cacheRead":1.8,"cacheWrite":0,"output":28.8},"*":{"input":7.2,"cacheRead":1.8,"cacheWrite":0,"output":28.8}},"priceNote":""},"hy4":{"id":"hy4","name":"混元 HY4","vendor":"腾讯混元","aliases":["hy4std"],"patterns":[],"defaultProvider":"tencent","prices":{"tencent":{"input":6,"cacheRead":0.3,"cacheWrite":0,"output":18.01},"*":{"input":6,"cacheRead":0.3,"cacheWrite":0,"output":18.01}},"priceNote":""},"hy4-flash-free":{"id":"hy4-flash-free","name":"混元 HY4 Flash (Free)","vendor":"腾讯混元","aliases":["hy4flash-free"],"patterns":[],"defaultProvider":"free","prices":{"free":{"input":0,"cacheRead":0,"cacheWrite":0,"output":0},"*":{"input":0,"cacheRead":0,"cacheWrite":0,"output":0}},"priceNote":""},"gpt-ada":{"id":"gpt-ada","name":"GPT-Ada","vendor":"OpenAI","aliases":[],"patterns":[],"defaultProvider":"openai","prices":{},"priceNote":"官方未公开定价（邀请制）"}}};
 const FX_DEFAULT = 7.2;
-const PEAK_FACTOR = 2;
-const PEAK_TYPES = new Set(["", "deepseek", "weekdays", "ollama"]);
-// 中国法定节假日（与 Magpie 内置的 2026 年列表一致）；缺省年份不排除节假日。
+const LEGACY_PRICES_KEY = "npnvcy.afgfitmg.prices";
+const ONLINE_PRICES_KEY = "tokmon.onlinePrices.v1";
+const UNMATCHED_KEY = "tokmon.unmatched.v1";
+const ONLINE_FETCH_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const ONLINE_PRICE_URLS = [
+  "https://raw.githubusercontent.com/1977807206/kimicode-tokmon-statusline/main/prices.json",
+  "https://cdn.jsdelivr.net/gh/1977807206/kimicode-tokmon-statusline@main/prices.json",
+];
 const CN_HOLIDAYS_2026 = new Set([
   "01-01", "01-02", "01-03",
   "02-15", "02-16", "02-17", "02-18", "02-19", "02-20", "02-21", "02-22", "02-23",
@@ -30,104 +36,514 @@ const CN_HOLIDAYS_2026 = new Set([
   "09-25", "09-26", "09-27",
   "10-01", "10-02", "10-03", "10-04", "10-05", "10-06", "10-07",
 ]);
-const DEFAULT_PRICE_MODELS = {
-  "k3.2-flash": { input: 0.2778, cacheRead: 0.0056, cacheWrite: 0.2778, output: 1.1111 },
-  "kimi-k3.2-flash": { input: 0.2778, cacheRead: 0.0056, cacheWrite: 0.2778, output: 1.1111 },
-  "k3.1-pro": { input: 2, cacheRead: 0.2, cacheWrite: 2, output: 10 },
-  "kimi-k3.1-pro": { input: 2, cacheRead: 0.2, cacheWrite: 2, output: 10 },
-  "k3": { input: 3, cacheRead: 0.3, cacheWrite: 3, output: 15 },
-  "kimi-k3": { input: 3, cacheRead: 0.3, cacheWrite: 3, output: 15 },
-  "deepseek-v4.1-flash": { input: 0.15, cacheRead: 0.003, cacheWrite: 0, output: 0.6, peak: "deepseek" },
-  "kimi-k2.6": { input: 0.95, cacheRead: 0.16, cacheWrite: 0, output: 4 },
-  "kimi-k2.5": { input: 0.6, cacheRead: 0.1, cacheWrite: 0, output: 3 },
-  "kimi-for-coding": { input: 1.8056, cacheRead: 0.1806, cacheWrite: 0, output: 3.1481 },
-  "kimi-k2.8-preview": { input: 1.8056, cacheRead: 0.1806, cacheWrite: 0, output: 3.1481 },
+const PROVIDER_OPTIONS = [
+  ["deepseek", "DeepSeek 官方"],
+  ["kimi-cn", "Kimi 中国站"],
+  ["openai", "OpenAI 官方"],
+  ["anthropic", "Anthropic 官方"],
+  ["google", "Google 官方"],
+  ["xai", "xAI 官方"],
+  ["zai", "智谱 GLM"],
+  ["aliyun", "阿里云百炼"],
+  ["minimax", "MiniMax 中国站"],
+  ["tencent", "腾讯云 TokenHub"],
+];
+const DEFAULT_PROVIDER_MAP = {
+  "kimi": { target: "kimi-cn", zero: false },
+  "api.kimi.com": { target: "kimi-cn", zero: false },
+  "ds": { target: "deepseek", zero: false },
+  "deepseek": { target: "deepseek", zero: false },
+  "api.deepseek.com": { target: "deepseek", zero: false },
 };
+const NON_LLM_NAMES = new Set(["web_fetch", "memory_search", "web_search", "magpie-web-search", "magpie-memory"]);
+const ZERO_QUAD = Object.freeze({ input: 0, cacheRead: 0, cacheWrite: 0, output: 0 });
+const CATALOG_INDEX = new WeakMap();
 
-function isPeakAt(peak, timeMs) {
-  if (!peak || !PEAK_TYPES.has(peak) || peak === "" || !Number.isFinite(timeMs)) return false;
-  const d = new Date(timeMs);
-  const weekday = d.getUTCDay();
-  if (weekday === 0 || weekday === 6) return false;
-  const hour = d.getUTCHours();
-  if (peak === "ollama") return hour >= 12 && hour < 18;
-  if (!((hour >= 1 && hour < 4) || (hour >= 6 && hour < 10))) return false;
-  if (peak === "deepseek" && d.getUTCFullYear() === 2026 && CN_HOLIDAYS_2026.has(d.toISOString().slice(5, 10))) return false;
-  return true;
-}
-
-function num0(value) {
+function pcNum(value) {
   const n = Number(value);
   return Number.isFinite(n) && n >= 0 ? n : 0;
 }
 
-function normalizePriceConfig(raw) {
-  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+function pcCleanLower(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+function isPeakAt(peak, timeMs) {
+  if (peak !== "deepseek" || !Number.isFinite(timeMs)) return false;
+  const d = new Date(timeMs);
+  const weekday = d.getUTCDay();
+  if (weekday === 0 || weekday === 6) return false;
+  const hour = d.getUTCHours();
+  if (!((hour >= 1 && hour < 4) || (hour >= 6 && hour < 10))) return false;
+  if (d.getUTCFullYear() === 2026 && CN_HOLIDAYS_2026.has(d.toISOString().slice(5, 10))) return false;
+  return true;
+}
+
+function cleanModelToken(raw) {
+  let text = pcCleanLower(raw);
+  if (!text) return "";
+  const parts = text.split("/").filter(Boolean);
+  if (parts.length) text = parts[parts.length - 1];
+  text = text.replace(/[\s_]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+  return text;
+}
+
+function stripSnapshotSuffix(token) {
+  let next = token.replace(/-(?:19|20)\d{6}$/, "");
+  next = next.replace(/-(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])$/, "");
+  return next !== token && next.length >= 3 ? next : "";
+}
+
+function modelCandidates(stepModel, row) {
+  const out = [];
+  const pushWithVariants = (token) => {
+    if (!token) return;
+    if (!out.includes(token)) out.push(token);
+    const dashed = token.replace(/([a-z]{2,})(\d)/g, "$1-$2");
+    if (dashed !== token && !out.includes(dashed)) out.push(dashed);
+  };
+  const push = (value) => {
+    const token = cleanModelToken(value);
+    if (!token) return;
+    pushWithVariants(token);
+    const stripped = stripSnapshotSuffix(token);
+    if (stripped) pushWithVariants(stripped);
+    if (token.startsWith("llm-")) {
+      const bare = token.slice(4);
+      pushWithVariants(bare);
+      const bareStripped = stripSnapshotSuffix(bare);
+      if (bareStripped) pushWithVariants(bareStripped);
+    }
+    if (token.startsWith("claude-")) {
+      const dotVersion = token.replace(/(\d)\.(\d)/g, "$1-$2");
+      pushWithVariants(dotVersion);
+      if (stripped) pushWithVariants(stripped.replace(/(\d)\.(\d)/g, "$1-$2"));
+    }
+  };
+  if (row && typeof row === "object") {
+    push(row.served);
+    push(row.model);
+  }
+  push(stepModel);
+  if (row && typeof row === "object") push(row.model_name);
+  return out;
+}
+
+function isNonLlmCall(step, row) {
+  if (row && typeof row === "object") {
+    const reqName = pcCleanLower(row.req);
+    if (NON_LLM_NAMES.has(reqName)) return true;
+    if (!row.model && !row.served) return true;
+  }
+  const sm = pcCleanLower(step && step.model);
+  if (NON_LLM_NAMES.has(sm)) return true;
+  const tail = cleanModelToken(sm);
+  return NON_LLM_NAMES.has(tail);
+}
+
+function normalizeQuad(raw) {
+  const source = raw && typeof raw === "object" ? raw : {};
+  return {
+    input: pcNum(source.input),
+    cacheRead: pcNum(source.cacheRead),
+    cacheWrite: pcNum(source.cacheWrite),
+    output: pcNum(source.output),
+  };
+}
+
+function normalizePriceEntry(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const quad = normalizeQuad(raw);
+  const entry = { ...quad };
+  const peakRule = typeof raw.peakRule === "string" && raw.peakRule === "deepseek" ? "deepseek" : "";
+  if (peakRule) entry.peakRule = peakRule;
+  if (raw.offPeak && typeof raw.offPeak === "object") entry.offPeak = normalizeQuad(raw.offPeak);
+  return entry;
+}
+
+function normalizeCatalogEntry(id, raw) {
+  if (!id || !raw || typeof raw !== "object") return null;
+  const pricesRaw = raw.prices && typeof raw.prices === "object" ? raw.prices : {};
+  const prices = {};
+  for (const [key, value] of Object.entries(pricesRaw)) {
+    const p = normalizePriceEntry(value);
+    if (p) prices[pcCleanLower(key)] = p;
+  }
+  const aliases = [];
+  const pushAlias = (value) => {
+    const cleaned = cleanModelToken(value);
+    if (cleaned && !aliases.includes(cleaned) && cleaned !== id) aliases.push(cleaned);
+  };
+  pushAlias(id);
+  if (Array.isArray(raw.aliases)) for (const item of raw.aliases) pushAlias(item);
+  const patterns = Array.isArray(raw.patterns)
+    ? raw.patterns.map((p) => String(p || "").trim()).filter(Boolean)
+    : [];
+  return {
+    id: cleanModelToken(id) || id,
+    name: String(raw.name || id).trim(),
+    vendor: String(raw.vendor || "").trim(),
+    aliases,
+    patterns,
+    defaultProvider: pcCleanLower(raw.defaultProvider || "*"),
+    prices,
+    priceNote: String(raw.priceNote || "").trim(),
+  };
+}
+
+function normalizeCatalog(raw) {
+  if (!raw || typeof raw !== "object" || !raw.models || typeof raw.models !== "object") return null;
+  const models = {};
+  for (const [key, value] of Object.entries(raw.models)) {
+    const entry = normalizeCatalogEntry(key, value);
+    if (entry) models[entry.id] = entry;
+  }
+  if (!Object.keys(models).length) return null;
+  return {
+    version: 1,
+    updatedAt: String(raw.updatedAt || ""),
+    models,
+  };
+}
+
+function effectiveCatalog(onlineCatalogRaw) {
+  const online = normalizeCatalog(onlineCatalogRaw && onlineCatalogRaw.catalog ? onlineCatalogRaw.catalog : onlineCatalogRaw);
+  if (online && online.updatedAt && online.updatedAt > String(BUILTIN_PRICES.updatedAt || "")) {
+    return { catalog: online, source: "online" };
+  }
+  return { catalog: BUILTIN_PRICES, source: "builtin" };
+}
+
+function getCatalogIndex(catalog) {
+  let index = CATALOG_INDEX.get(catalog);
+  if (index) return index;
+  const exact = new Map();
+  const patterns = [];
+  const list = Object.values(catalog.models || {});
+  for (const entry of list) {
+    const keys = [entry.id, ...(entry.aliases || [])];
+    for (const key of keys) {
+      const cleaned = cleanModelToken(key);
+      if (cleaned && !exact.has(cleaned)) exact.set(cleaned, entry);
+    }
+    for (const pattern of entry.patterns || []) {
+      try { patterns.push([new RegExp(pattern, "i"), entry, pattern.length]); } catch { /* skip invalid regex */ }
+    }
+  }
+  patterns.sort((a, b) => b[2] - a[2]);
+  index = { exact, patterns: patterns.map((item) => [item[0], item[1]]), list };
+  CATALOG_INDEX.set(catalog, index);
+  return index;
+}
+
+function matchCanonicalModel(catalog, config, stepModel, row) {
+  if (!catalog || !catalog.models) return null;
+  const index = getCatalogIndex(catalog);
+  const keys = modelCandidates(stepModel, row);
+  const manualAliases = (config && config.aliases) || {};
+  for (const key of keys) {
+    const mapped = manualAliases[key];
+    if (mapped && catalog.models[mapped]) return catalog.models[mapped];
+  }
+  for (const key of keys) {
+    const hit = index.exact.get(key);
+    if (hit) return hit;
+  }
+  for (const [regex, entry] of index.patterns) {
+    for (const key of keys) {
+      regex.lastIndex = 0;
+      if (regex.test(key)) return entry;
+    }
+  }
+  let best = null;
+  let bestLen = 0;
+  for (const key of keys) {
+    for (const [alias, entry] of index.exact.entries()) {
+      if (alias.length <= bestLen) continue;
+      if (key.length <= alias.length + 1 || !key.startsWith(alias + "-")) continue;
+      const suffix = key.slice(alias.length + 1);
+      if (/^(?:\d{4,8}|\d{2}-\d{2}|sg|us|eu)$/.test(suffix)) {
+        best = entry;
+        bestLen = alias.length;
+      }
+    }
+  }
+  return best;
+}
+
+function fallbackModelLabel(stepModel, row) {
+  const raw = (row && (row.model || row.served)) || stepModel || "未知模型";
+  const parts = String(raw).split("/").filter(Boolean);
+  return parts[parts.length - 1] || "未知模型";
+}
+
+function halfQuad(quad) {
+  return {
+    input: quad.input / 2,
+    cacheRead: quad.cacheRead / 2,
+    cacheWrite: quad.cacheWrite / 2,
+    output: quad.output / 2,
+  };
+}
+
+function normalizeManualRule(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const target = String(raw.target || "").trim();
+  if (!target) return null;
+  const targetType = raw.targetType === "keyword" ? "keyword" : "canonical";
+  const price = normalizeQuad(raw.price);
+  const peakRule = raw.peakRule === "deepseek" ? "deepseek" : "";
+  const offPeak = raw.offPeak ? normalizeQuad(raw.offPeak) : (peakRule ? halfQuad(price) : null);
+  return {
+    id: String(raw.id || ""),
+    targetType,
+    target: targetType === "keyword" ? cleanModelToken(target) || target.toLowerCase() : target,
+    provider: pcCleanLower(raw.provider || "*") || "*",
+    price,
+    peakRule,
+    offPeak,
+  };
+}
+
+function normalizeProviderMap(raw) {
+  const out = {};
+  for (const [key, value] of Object.entries(DEFAULT_PROVIDER_MAP)) out[key] = { ...value };
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    for (const [key, value] of Object.entries(raw)) {
+      const name = pcCleanLower(key);
+      if (!name || !value || typeof value !== "object") continue;
+      out[name] = { target: pcCleanLower(value.target || ""), zero: Boolean(value.zero) };
+    }
+  }
+  return out;
+}
+
+function migrateLegacyPrices(legacy, catalog) {
+  const source = legacy && typeof legacy === "object" ? legacy : {};
   const fxValue = Number(source.fx);
   const fx = Number.isFinite(fxValue) && fxValue > 0 ? fxValue : FX_DEFAULT;
-  const srcModels = source.models && typeof source.models === "object" && !Array.isArray(source.models)
-    ? source.models
-    : DEFAULT_PRICE_MODELS;
-  const models = {};
-  for (const [key, value] of Object.entries(srcModels)) {
-    const name = String(key || "").trim().toLowerCase();
-    if (!name || !value || typeof value !== "object") continue;
-    const peak = typeof value.peak === "string" && PEAK_TYPES.has(value.peak) ? value.peak : "";
-    const price = {
-      input: num0(value.input),
-      cacheRead: num0(value.cacheRead),
-      cacheWrite: num0(value.cacheWrite),
-      output: num0(value.output),
-      peak,
-    };
-    if (price.input <= 0 && price.cacheRead <= 0 && price.cacheWrite <= 0 && price.output <= 0) continue;
-    models[name] = price;
+  const manualRules = [];
+  const legacyModels = source.models && typeof source.models === "object" ? source.models : {};
+  for (const [key, value] of Object.entries(legacyModels)) {
+    if (!value || typeof value !== "object") continue;
+    const hit = catalog ? matchCanonicalModel(catalog, { aliases: {} }, key, null) : null;
+    manualRules.push(normalizeManualRule({
+      id: `legacy-${key}`,
+      targetType: hit ? "canonical" : "keyword",
+      target: hit ? hit.id : key,
+      provider: "*",
+      price: {
+        input: Math.round(pcNum(value.input) * fx * 1e6) / 1e6,
+        cacheRead: Math.round(pcNum(value.cacheRead) * fx * 1e6) / 1e6,
+        cacheWrite: Math.round(pcNum(value.cacheWrite) * fx * 1e6) / 1e6,
+        output: Math.round(pcNum(value.output) * fx * 1e6) / 1e6,
+      },
+      peakRule: value.peak === "deepseek" ? "deepseek" : "",
+    }));
   }
-  for (const [key, value] of Object.entries(DEFAULT_PRICE_MODELS)) {
-    const name = String(key || "").trim().toLowerCase();
-    if (!name || models[name] || !value || typeof value !== "object") continue;
-    const peak = typeof value.peak === "string" && PEAK_TYPES.has(value.peak) ? value.peak : "";
-    const price = {
-      input: num0(value.input),
-      cacheRead: num0(value.cacheRead),
-      cacheWrite: num0(value.cacheWrite),
-      output: num0(value.output),
-      peak,
-    };
-    if (price.input <= 0 && price.cacheRead <= 0 && price.cacheWrite <= 0 && price.output <= 0) continue;
-    models[name] = price;
-  }
-  return { fx, models };
+  return { fx, manualRules };
 }
 
-function modelCandidates(rawModel) {
-  const list = [];
-  const add = (value) => {
-    const key = String(value || "").trim().toLowerCase();
-    if (key && !list.includes(key)) list.push(key);
+function normalizePriceConfig(raw, legacyRaw, catalogInput) {
+  const catalog = catalogInput || BUILTIN_PRICES;
+  const isV2 = Boolean(raw && typeof raw === "object" && !Array.isArray(raw)
+    && (raw.version === 2 || Array.isArray(raw.manualRules)));
+  const source = isV2 ? raw : {};
+  const legacy = !isV2 ? migrateLegacyPrices(legacyRaw, catalog) : null;
+  const fxCandidate = isV2 ? Number(source.fx) : legacy && legacy.fx;
+  const fx = Number.isFinite(fxCandidate) && fxCandidate > 0 ? fxCandidate : FX_DEFAULT;
+  const manualRules = [];
+  const rawRules = isV2 ? (Array.isArray(source.manualRules) ? source.manualRules : []) : (legacy ? legacy.manualRules : []);
+  for (const item of rawRules) {
+    const rule = normalizeManualRule(item);
+    if (rule) manualRules.push(rule);
+  }
+  const aliases = {};
+  if (isV2 && source.aliases && typeof source.aliases === "object" && !Array.isArray(source.aliases)) {
+    for (const [key, value] of Object.entries(source.aliases)) {
+      const cleaned = cleanModelToken(key);
+      const targetId = String(value || "").trim();
+      if (cleaned && targetId) aliases[cleaned] = targetId;
+    }
+  }
+  return {
+    version: 2,
+    fx,
+    displayCurrency: source.displayCurrency === "USD" ? "USD" : "CNY",
+    manualRules,
+    providerMap: normalizeProviderMap(isV2 ? source.providerMap : null),
+    aliases,
   };
-  let model = String(rawModel || "").trim().toLowerCase();
-  add(model);
-  if (model.startsWith("magpie/")) {
-    model = model.slice(7);
-    add(model);
-  }
-  const parts = model.split("/").filter(Boolean);
-  if (parts.length) {
-    add(parts[parts.length - 1]);
-    if (parts.length > 1) add(parts.slice(1).join("/"));
-  }
-  return list;
 }
 
-function lookupPrice(models, rawModel) {
-  if (!models) return null;
-  for (const candidate of modelCandidates(rawModel)) {
-    const price = models[candidate];
-    if (price) return price;
+function resolveChannel(step, row) {
+  const host = row && row.host ? String(row.host).trim().toLowerCase() : "";
+  if (row && row.provider) return { channel: pcCleanLower(row.provider), host };
+  const raw = String(step && step.model || "").trim().toLowerCase();
+  const parts = raw.split("/").filter(Boolean);
+  if (parts[0] === "magpie") {
+    if (parts.length >= 3 && parts[1] !== "auto" && parts[1] !== "group") return { channel: parts[1], host };
+    return { channel: "", host };
   }
-  return null;
+  if (parts.length >= 2) return { channel: parts[0], host };
+  return { channel: "", host };
 }
+
+function resolveProviderTarget(config, entry, step, row) {
+  const { channel, host } = resolveChannel(step, row);
+  const map = config.providerMap || {};
+  const mapped = (host && map[host]) || (channel && map[channel]) || null;
+  if (mapped) {
+    if (mapped.zero) return { providerKey: mapped.target || "*", zero: true, channel };
+    if (mapped.target) return { providerKey: mapped.target, zero: false, channel };
+  }
+  if (entry && channel && entry.prices[channel]) return { providerKey: channel, zero: false, channel };
+  if (entry && entry.defaultProvider && entry.prices[entry.defaultProvider]) {
+    return { providerKey: entry.defaultProvider, zero: false, channel };
+  }
+  return { providerKey: "*", zero: false, channel };
+}
+
+function resolveStepPrice(catalog, config, step, row) {
+  const stepModel = (step && step.model) || "";
+  const entry = matchCanonicalModel(catalog, config, stepModel, row);
+  const { providerKey, zero, channel } = resolveProviderTarget(config, entry, step, row);
+  const candidates = modelCandidates(stepModel, row);
+  for (const rule of config.manualRules || []) {
+    const targetOk = rule.targetType === "canonical"
+      ? Boolean(entry && rule.target === entry.id)
+      : candidates.some((key) => key.includes(rule.target));
+    const providerOk = rule.provider === "*" || rule.provider === providerKey || rule.provider === channel;
+    if (targetOk && providerOk) {
+      return {
+        entry,
+        label: entry ? entry.name : fallbackModelLabel(step && step.model, row),
+        providerKey,
+        channel,
+        price: rule.price,
+        offPeak: rule.offPeak,
+        peakRule: rule.peakRule,
+        source: "manual",
+        note: "",
+      };
+    }
+  }
+  if (zero) {
+    return {
+      entry,
+      label: entry ? entry.name : fallbackModelLabel(step && step.model, row),
+      providerKey,
+      channel,
+      price: ZERO_QUAD,
+      offPeak: null,
+      peakRule: "",
+      source: "zero",
+      note: "",
+    };
+  }
+  if (!entry) {
+    return {
+      entry: null,
+      label: fallbackModelLabel(step && step.model, row),
+      providerKey,
+      channel,
+      price: ZERO_QUAD,
+      offPeak: null,
+      peakRule: "",
+      source: "unpriced",
+      note: "未匹配到已知模型",
+    };
+  }
+  const providerPrice = providerKey !== "*" ? entry.prices[providerKey] : null;
+  const chosen = providerPrice || entry.prices["*"] || null;
+  if (chosen) {
+    return {
+      entry,
+      label: entry.name,
+      providerKey,
+      channel,
+      price: { input: chosen.input, cacheRead: chosen.cacheRead, cacheWrite: chosen.cacheWrite, output: chosen.output },
+      offPeak: chosen.offPeak || null,
+      peakRule: chosen.peakRule || "",
+      source: providerPrice ? "provider" : "default",
+      note: "",
+    };
+  }
+  return {
+    entry,
+    label: entry.name,
+    providerKey,
+    channel,
+    price: ZERO_QUAD,
+    offPeak: null,
+    peakRule: "",
+    source: "unpriced",
+    note: entry.priceNote || "未收录该模型价格",
+  };
+}
+
+function quadAtTime(quad, offPeak, peakRule, timeMs) {
+  if (offPeak && peakRule === "deepseek" && !isPeakAt("deepseek", timeMs)) return offPeak;
+  return quad;
+}
+
+function computeQuadCostCny(quad, metrics) {
+  return (pcNum(metrics.inputOther) * quad.input
+    + pcNum(metrics.cacheRead) * quad.cacheRead
+    + pcNum(metrics.cacheCreation) * quad.cacheWrite
+    + pcNum(metrics.output) * quad.output) / 1e6;
+}
+
+async function fetchOnlineCatalog(fetchImpl, timeoutMs) {
+  const timeout = timeoutMs || 8000;
+  let lastError = null;
+  for (const url of ONLINE_PRICE_URLS) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeout);
+    try {
+      const res = await fetchImpl(url, { method: "GET" }, controller.signal);
+      if (!res || res.status !== 200) throw new Error(`HTTP ${res && res.status}`);
+      const data = typeof res.body === "string" ? JSON.parse(res.body) : JSON.parse(await res.text());
+      const catalog = normalizeCatalog(data);
+      if (!catalog || !catalog.updatedAt) throw new Error("价格文件格式无效");
+      return { catalog, fetchedAt: Date.now() };
+    } catch (error) {
+      lastError = error;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw lastError || new Error("在线价格拉取失败");
+}
+
+return {
+  BUILTIN_PRICES,
+  FX_DEFAULT,
+  LEGACY_PRICES_KEY,
+  ONLINE_PRICES_KEY,
+  UNMATCHED_KEY,
+  ONLINE_FETCH_INTERVAL_MS,
+  PROVIDER_OPTIONS,
+  DEFAULT_PROVIDER_MAP,
+  isPeakAt,
+  cleanModelToken,
+  modelCandidates,
+  isNonLlmCall,
+  normalizeQuad,
+  normalizeCatalog,
+  effectiveCatalog,
+  matchCanonicalModel,
+  normalizeManualRule,
+  normalizePriceConfig,
+  resolveChannel,
+  resolveStepPrice,
+  quadAtTime,
+  computeQuadCostCny,
+  fetchOnlineCatalog,
+};
+})();
+/* PRICE_CORE_END */
+
 
 const SINGLETON = Symbol.for("local.tokmon-statusline.singleton");
 
@@ -355,17 +771,11 @@ function modelMatches(stepModel, row) {
   const raw = String(stepModel || "").toLowerCase();
   if (!raw.startsWith("magpie/")) return false;
   const tail = raw.split("/").filter(Boolean).pop() || raw;
+  if (tail === "group" || tail === "auto" || tail === "router") return true;
   const candidates = [row && row.served, row && row.model, row && row.req]
     .filter(Boolean)
     .map((value) => String(value).toLowerCase());
-  return candidates.some((value) => value === tail || value.endsWith("/" + tail));
-}
-
-function preferredModelName(stepModel, row) {
-  if (row && row.model_name) return String(row.model_name);
-  if (row && row.model) return String(row.model);
-  const raw = String(stepModel || "");
-  return raw.split("/").filter(Boolean).pop() || raw || "未知模型";
+  return candidates.some((value) => value === tail || value.endsWith("/" + tail) || value.startsWith(tail + "-"));
 }
 
 function modelNameOf(stepModel) {
@@ -535,7 +945,14 @@ function createBar(ctx, container, getSettings) {
   const cleanupRef = { value: null };
   let alive = true;
   let settings = normalizeSettings(getSettings());
-  let priceConfig = normalizePriceConfig(null);
+  let catalogChoice = { catalog: TokmonPriceCore.BUILTIN_PRICES, source: "builtin" };
+  let priceConfig = TokmonPriceCore.normalizePriceConfig(null, null, catalogChoice.catalog);
+  let rawPriceStored = null;
+  let legacyPriceStored = null;
+  let onlineCatalogStored = null;
+  let onlineFetchedAt = 0;
+  let onlineFetchBusy = false;
+  let unmatchedWriteAt = 0;
   let geometryVisible = false;
   let hasContent = false;
   let branchSupported = true;
@@ -543,6 +960,11 @@ function createBar(ctx, container, getSettings) {
   let turnsBusy = false;
   let quotaBusy = false;
   let magpieBusy = false;
+  let magpieHistoryBusy = false;
+  let magpieHotRows = [];
+  let magpieHistoryRows = [];
+  let magpieIndexCache = { rows: null, map: new Map() };
+  let magpieHistoryTimer = null;
   let summarySeeded = false;
   let logs = new Map();
   const aborters = new Set();
@@ -607,13 +1029,27 @@ function createBar(ctx, container, getSettings) {
 
   const MAGPIE_PAGE_LIMIT = 500;
   const MAGPIE_MAX_PAGES = 24;
-  function refreshMagpie() {
-    if (!alive || magpieBusy) return;
-    magpieBusy = true;
+  const MAGPIE_HISTORY_MAX_PAGES = 32;
+  function rebuildMagpieRows() {
+    const seen = new Set();
+    const deduped = [];
+    for (const row of [...magpieHotRows, ...magpieHistoryRows]) {
+      if (!row || typeof row !== "object") continue;
+      const key = row.route_id;
+      if (key !== undefined && key !== null) {
+        if (seen.has(key)) continue;
+        seen.add(key);
+      }
+      deduped.push(row);
+    }
+    state.magpieRows = deduped;
+  }
+
+  function fetchMagpiePeriod(period, maxPages) {
     const base = String(state.magpieBaseUrl || "http://127.0.0.1:3425").replace(/\/+$/, "");
     const collected = [];
     const fetchPage = (offset) =>
-      netFetch(`${base}/v1/magpie/usage/requests?period=7d&limit=${MAGPIE_PAGE_LIMIT}&offset=${offset}`, { method: "GET" }, 15000)
+      netFetch(`${base}/v1/magpie/usage/requests?period=${period}&limit=${MAGPIE_PAGE_LIMIT}&offset=${offset}`, { method: "GET" }, 20000)
         .then((res) => {
           if (!alive) return collected;
           if (!res || res.status !== 200) throw new Error(`HTTP ${res && res.status}`);
@@ -622,24 +1058,20 @@ function createBar(ctx, container, getSettings) {
           const rows = Array.isArray(data && data.rows) ? data.rows : [];
           collected.push(...rows);
           const pages = offset / MAGPIE_PAGE_LIMIT + 1;
-          if (rows.length < MAGPIE_PAGE_LIMIT || pages >= MAGPIE_MAX_PAGES) return collected;
+          if (rows.length < MAGPIE_PAGE_LIMIT || pages >= maxPages) return collected;
           return fetchPage(offset + MAGPIE_PAGE_LIMIT);
         });
-    fetchPage(0)
+    return fetchPage(0);
+  }
+
+  function refreshMagpie() {
+    if (!alive || magpieBusy) return;
+    magpieBusy = true;
+    fetchMagpiePeriod("7d", MAGPIE_MAX_PAGES)
       .then((rows) => {
         if (!alive) return;
-        const seen = new Set();
-        const deduped = [];
-        for (const row of rows) {
-          if (!row || typeof row !== "object") continue;
-          const key = row.route_id;
-          if (key !== undefined && key !== null) {
-            if (seen.has(key)) continue;
-            seen.add(key);
-          }
-          deduped.push(row);
-        }
-        state.magpieRows = deduped;
+        magpieHotRows = rows;
+        rebuildMagpieRows();
         state.magpieLoadedAt = Date.now();
         state.magpieFailed = false;
         clearError("magpie.requests");
@@ -651,6 +1083,20 @@ function createBar(ctx, container, getSettings) {
         noteError("magpie.requests", error);
       })
       .finally(() => { magpieBusy = false; });
+  }
+
+  function refreshMagpieHistory() {
+    if (!alive || magpieHistoryBusy) return;
+    magpieHistoryBusy = true;
+    fetchMagpiePeriod("30d", MAGPIE_HISTORY_MAX_PAGES)
+      .then((rows) => {
+        if (!alive) return;
+        magpieHistoryRows = rows;
+        rebuildMagpieRows();
+        render();
+      })
+      .catch(() => {})
+      .finally(() => { magpieHistoryBusy = false; });
   }
 
   function activeSessionId() {
@@ -839,21 +1285,32 @@ function createBar(ctx, container, getSettings) {
   function resolveMagpieSteps(steps) {
     const rows = Array.isArray(state.magpieRows) ? state.magpieRows.filter((row) => row && typeof row === "object") : [];
     const ready = state.magpieLoadedAt > 0;
+    if (magpieIndexCache.rows !== rows) {
+      const map = new Map();
+      for (const row of rows) {
+        if (!row.model && !row.served) continue;
+        const rowIn = Math.max(0, num(row.in) || 0) + Math.max(0, num(row.cache_read) || 0) + Math.max(0, num(row.cache_write) || 0);
+        const rowOut = Math.max(0, num(row.out) || 0);
+        if (rowIn <= 0 && rowOut <= 0) continue;
+        const key = rowIn + ":" + rowOut;
+        const bucket = map.get(key);
+        if (bucket) bucket.push(row); else map.set(key, [row]);
+      }
+      magpieIndexCache = { rows, map };
+    }
     const used = new Set();
     const out = [];
     for (const step of steps) {
       if (!step || typeof step !== "object") { out.push({ step, row: null }); continue; }
       const rawModel = String(step.model || "");
       if (!ready || !rawModel.startsWith("magpie/")) { out.push({ step, row: null }); continue; }
-      const stepIn = (num(step.inputOther) || 0) + (num(step.inputCacheRead) || 0) + (num(step.inputCacheCreation) || 0);
-      const stepOut = num(step.output) || 0;
+      const stepIn = Math.max(0, num(step.inputOther) || 0) + Math.max(0, num(step.inputCacheRead) || 0) + Math.max(0, num(step.inputCacheCreation) || 0);
+      const stepOut = Math.max(0, num(step.output) || 0);
       const stepTime = Date.parse(step.at || "");
       let best = null;
-      for (const row of rows) {
+      const candidates = magpieIndexCache.map.get(stepIn + ":" + stepOut) || [];
+      for (const row of candidates) {
         if (used.has(row)) continue;
-        const rowIn = (num(row.in) || 0) + (num(row.cache_read) || 0) + (num(row.cache_write) || 0);
-        if (rowIn !== stepIn) continue;
-        if ((num(row.out) || 0) !== stepOut) continue;
         if (!modelMatches(rawModel, row)) continue;
         const rowStart = Date.parse(row.t || "");
         if (!Number.isFinite(rowStart) || !Number.isFinite(stepTime)) continue;
@@ -868,111 +1325,118 @@ function createBar(ctx, container, getSettings) {
     return out;
   }
 
-  // 已匹配到 Magpie 的行时，用其真实 in/cache_read/cache_write/out（Kimi Code 对部分路由不上报缓存）
+  // 已匹配到 Magpie 的行时，用其真实 in/cache_read/cache_write/out（Kimi Code 对部分路由不上报缓存或写出负数 inputOther）
   function stepMetrics(step, row) {
+    const nonNeg = (v) => Math.max(0, num(v) || 0);
     if (row) {
       return {
-        inputOther: num(row.in) || 0,
-        cacheRead: num(row.cache_read) || 0,
-        cacheCreation: num(row.cache_write) || 0,
-        output: num(row.out) || 0,
+        inputOther: nonNeg(row.in),
+        cacheRead: nonNeg(row.cache_read),
+        cacheCreation: nonNeg(row.cache_write),
+        output: nonNeg(row.out),
       };
     }
     return {
-      inputOther: num(step.inputOther) || 0,
-      cacheRead: num(step.inputCacheRead) || 0,
-      cacheCreation: num(step.inputCacheCreation) || 0,
-      output: num(step.output) || 0,
+      inputOther: nonNeg(step.inputOther),
+      cacheRead: nonNeg(step.inputCacheRead),
+      cacheCreation: nonNeg(step.inputCacheCreation),
+      output: nonNeg(step.output),
     };
   }
 
   function computeCost(resolvedList, subCount) {
     if (!Array.isArray(resolvedList) || !resolvedList.length) return null;
-    const config = normalizePriceConfig(priceConfig);
+    const PC = TokmonPriceCore;
+    const config = priceConfig;
     const fx = config.fx;
-    const estimateUsd = (price, step, inputOther, cacheRead, cacheCreation, stepOut) => {
-      const stepMs = Date.parse(step.at || "");
-      const factor = price.peak && isPeakAt(price.peak, stepMs) ? PEAK_FACTOR : 1;
-      return (inputOther * price.input + cacheRead * price.cacheRead + cacheCreation * price.cacheWrite + stepOut * price.output) * factor / 1e6;
-    };
+    const catalog = catalogChoice.catalog;
     const modelMap = new Map();
-    let magpieUsd = 0;
-    let magpieSteps = 0;
-    let tableUsd = 0;
-    let tableSteps = 0;
+    const unmatchedSession = new Map();
+    let totalCny = 0;
+    let pricedSteps = 0;
+    let zeroSteps = 0;
     let unpricedSteps = 0;
-    const addModel = (name, usd, tokens, unpriced) => {
-      const key = name || "未知模型";
+    let manualSteps = 0;
+    let providerSteps = 0;
+
+    const addModel = (key, label) => {
       let entry = modelMap.get(key);
       if (!entry) {
-        entry = { name: key, usd: 0, tokens: 0, calls: 0, unpriced: 0 };
+        entry = { label, cny: 0, calls: 0, unpriced: 0, zero: 0, note: "", tokens: 0 };
         modelMap.set(key, entry);
       }
-      entry.usd += usd || 0;
-      entry.tokens += tokens || 0;
-      entry.calls += 1;
-      if (unpriced) entry.unpriced += 1;
+      return entry;
     };
+
     for (const item of resolvedList) {
       const step = item.step;
       const row = item.row;
+      if (PC.isNonLlmCall(step, row)) continue;
       const m = stepMetrics(step, row);
       const tokens = m.inputOther + m.cacheRead + m.cacheCreation + m.output;
-      const rawModel = String(step.model || "");
-      const price = lookupPrice(config.models, rawModel);
-      if (row) {
-        const costValue = num(row.cost);
-        const name = preferredModelName(rawModel, row);
-        if (row.priced !== false && costValue !== null) {
-          magpieUsd += costValue;
-          magpieSteps += 1;
-          addModel(name, costValue, tokens, false);
-          continue;
-        }
-        if (price) {
-          const usd = estimateUsd(price, step, m.inputOther, m.cacheRead, m.cacheCreation, m.output);
-          tableUsd += usd;
-          tableSteps += 1;
-          addModel(name, usd, tokens, false);
-        } else {
-          unpricedSteps += 1;
-          addModel(name, 0, tokens, true);
+      const res = PC.resolveStepPrice(catalog, config, step, row);
+      const groupKey = res.entry ? "model:" + res.entry.id : "raw:" + res.label;
+      const group = addModel(groupKey, res.label);
+      group.calls += 1;
+      group.tokens += tokens;
+      if (res.source === "unpriced") {
+        unpricedSteps += 1;
+        group.unpriced += 1;
+        if (!group.note) group.note = res.note;
+        if (!res.entry) {
+          const cleanKey = PC.modelCandidates(step.model, row)[0] || PC.cleanModelToken(res.label) || res.label;
+          const um = unmatchedSession.get(cleanKey) || { raw: res.label, count: 0 };
+          um.count += 1;
+          unmatchedSession.set(cleanKey, um);
         }
         continue;
       }
-      const name = modelNameOf(rawModel);
-      if (price) {
-        const usd = estimateUsd(price, step, m.inputOther, m.cacheRead, m.cacheCreation, m.output);
-        tableUsd += usd;
-        tableSteps += 1;
-        addModel(name, usd, tokens, false);
-      } else {
-        unpricedSteps += 1;
-        addModel(name, 0, tokens, true);
-      }
+      const stepMs = Date.parse((row && row.t) || (step && step.at) || "");
+      const quad = PC.quadAtTime(res.price, res.offPeak, res.peakRule, stepMs);
+      const costCny = res.source === "zero" ? 0 : PC.computeQuadCostCny(quad, m);
+      totalCny += costCny;
+      pricedSteps += 1;
+      group.cny += costCny;
+      if (res.source === "zero") { zeroSteps += 1; group.zero += 1; }
+      if (res.source === "manual") manualSteps += 1;
+      if (res.source === "provider") providerSteps += 1;
     }
-    const pricedSteps = magpieSteps + tableSteps;
+
+    persistUnmatchedModels(unmatchedSession);
+
+    const fmtNum = (value) => (value >= 100 ? value.toFixed(1) : value >= 1 ? value.toFixed(2) : value >= 0.01 ? value.toFixed(3) : value.toFixed(4));
+    const fmtMoney = (cny) => config.displayCurrency === "USD"
+      ? "≈$" + fmtNum(cny / fx)
+      : "≈¥" + fmtNum(cny);
+    const totalUsd = totalCny / fx;
     if (pricedSteps === 0 && unpricedSteps === 0) return null;
-    const totalCny = (magpieUsd + tableUsd) * fx;
-    const fmt = (value) => (value >= 100 ? value.toFixed(1) : value >= 1 ? value.toFixed(2) : value >= 0.01 ? value.toFixed(3) : value.toFixed(4));
+
     let text = "未计价";
-    if (pricedSteps > 0) text = `≈¥${fmt(totalCny)}${unpricedSteps > 0 ? "+" : ""}`;
-    const models = Array.from(modelMap.values()).sort((a, b) => (b.usd - a.usd) || (b.tokens - a.tokens));
-    const lines = [];
-    if (magpieSteps > 0) lines.push(`本地 Magpie 实际费用 ≈¥${fmt(magpieUsd * fx)}（${magpieSteps} 次已计价；USD→CNY 汇率 ${fx}）`);
-    if (tableSteps > 0) lines.push(`按模型单价表估算 ≈¥${fmt(tableUsd * fx)}（${tableSteps} 次已计价；USD→CNY 汇率 ${fx}）`);
+    if (pricedSteps > 0) text = fmtMoney(totalCny) + (unpricedSteps > 0 ? "+" : "");
+
+    const catalogLabel = catalogChoice.source === "online" ? "在线价格库" : "内置价格库";
+    const updatedLabel = catalog.updatedAt ? String(catalog.updatedAt).slice(0, 16).replace("T", " ") + " UTC" : "未知时间";
+    const lines = [
+      "按模型单价估算合计 " + fmtMoney(totalCny) + "（人民币 ¥" + fmtNum(totalCny) + " ≈ 美元 $" + fmtNum(totalUsd) + "，1 USD = " + fx + " CNY；" + pricedSteps + " 次已计价）",
+      catalogLabel + "（更新于 " + updatedLabel + "）",
+    ];
+    const models = Array.from(modelMap.values()).sort((a, b) => (b.cny - a.cny) || (b.tokens - a.tokens));
     for (const item of models.slice(0, 8)) {
       if (item.unpriced === item.calls) {
-        lines.push(`${item.name}：未计价（${item.calls} 次）`);
+        lines.push(item.label + "：" + (item.note || "未计价") + "（" + item.calls + " 次）");
       } else if (item.unpriced > 0) {
-        lines.push(`${item.name}：≈¥${fmt(item.usd * fx)}（${item.calls - item.unpriced} 次已计价，${item.unpriced} 次未计价）`);
+        lines.push(item.label + "：" + fmtMoney(item.cny) + "（" + (item.calls - item.unpriced) + " 次计价，" + item.unpriced + " 次未计价）");
+      } else if (item.zero > 0) {
+        lines.push(item.label + "：" + fmtMoney(item.cny) + "（" + item.calls + " 次，含 " + item.zero + " 次按 ¥0 计）");
       } else {
-        lines.push(`${item.name}：≈¥${fmt(item.usd * fx)}（${item.calls} 次）`);
+        lines.push(item.label + "：" + fmtMoney(item.cny) + "（" + item.calls + " 次）");
       }
     }
-    if (unpricedSteps > 0) lines.push(`其中 ${unpricedSteps} 次调用没有已知价格，未计价`);
-    if (subCount > 0) lines.push(`已计入子代理调用（${subCount} 次）`);
-    lines.push("单价可在 设置 → 插件 → KimiCode+ → Tokmon 状态栏 → 设置 中编辑；有本地 Magpie 时已匹配调用优先采用实际费用，其余按单价表估算（USD / 百万 token，峰时按峰谷规则 ×2）");
+    if (models.length > 8) lines.push("其余 " + (models.length - 8) + " 个模型合计 " + fmtMoney(models.slice(8).reduce((sum, m) => sum + m.cny, 0)));
+    if (unpricedSteps > 0) lines.push("其中 " + unpricedSteps + " 次调用未计价（含未公开定价或未匹配模型，可在设置页手动定价/映射）");
+    if (manualSteps > 0 || providerSteps > 0) lines.push("已应用手动规则 " + manualSteps + " 次、供应商专属价 " + providerSteps + " 次");
+    if (subCount > 0) lines.push("已计入子代理调用（本会话子代理步数 " + subCount + "）");
+    lines.push("内部统一按人民币（CNY / 百万 token）计算，不使用 Magpie 金额；可在 设置 → 插件 → KimiCode+ → Tokmon 状态栏 → 设置 中调整单价与汇率");
     return { text, title: lines.join("\n") };
   }
 
@@ -1460,6 +1924,7 @@ function createBar(ctx, container, getSettings) {
   let quotaTimer = null;
   let magpieTimer = null;
   let resizeTimer = null;
+  let onlineTimer = null;
 
   function onResize() {
     if (resizeTimer) return;
@@ -1482,9 +1947,54 @@ function createBar(ctx, container, getSettings) {
   }
   document.addEventListener("visibilitychange", onVisibility);
 
+  function applyStoredPriceState() {
+    catalogChoice = TokmonPriceCore.effectiveCatalog(onlineCatalogStored);
+    priceConfig = TokmonPriceCore.normalizePriceConfig(rawPriceStored, legacyPriceStored, catalogChoice.catalog);
+  }
+
+  function persistUnmatchedModels(unmatchedMap) {
+    const now = Date.now();
+    if (now - unmatchedWriteAt < 300_000) return;
+    unmatchedWriteAt = now;
+    const items = Array.from(unmatchedMap.entries())
+      .map(([key, value]) => ({ key, raw: value.raw, count: value.count }))
+      .slice(0, 50);
+    try { ctx.storage.set(TokmonPriceCore.UNMATCHED_KEY, { updatedAt: now, items }).catch(() => {}); } catch { /* ignore */ }
+  }
+
+  async function maybeRefreshOnlinePrices(force) {
+    if (!alive || onlineFetchBusy) return;
+    if (!force && onlineFetchedAt && Date.now() - onlineFetchedAt < TokmonPriceCore.ONLINE_FETCH_INTERVAL_MS) return;
+    onlineFetchBusy = true;
+    try {
+      const result = await TokmonPriceCore.fetchOnlineCatalog((url, init) => netFetch(url, init, 8000), 8000);
+      if (!alive) return;
+      onlineCatalogStored = result.catalog;
+      onlineFetchedAt = result.fetchedAt;
+      await ctx.storage.set(TokmonPriceCore.ONLINE_PRICES_KEY, { catalog: result.catalog, fetchedAt: result.fetchedAt });
+      if (!alive) return;
+      applyStoredPriceState();
+      render();
+    } catch { /* 拉取失败静默回退内置或缓存 */ } finally {
+      onlineFetchBusy = false;
+    }
+  }
+
   function onPrices(event) {
-    priceConfig = normalizePriceConfig(event && event.detail);
-    render();
+    if (event && event.detail && typeof event.detail === "object") rawPriceStored = event.detail;
+    Promise.all([
+      ctx.storage.get(PRICES_KEY).catch(() => rawPriceStored),
+      ctx.storage.get(TokmonPriceCore.ONLINE_PRICES_KEY).catch(() => onlineCatalogStored),
+    ]).then(([stored, storedOnline]) => {
+      if (!alive) return;
+      if (stored && typeof stored === "object") rawPriceStored = stored;
+      if (storedOnline && storedOnline.catalog) {
+        onlineCatalogStored = storedOnline.catalog;
+        onlineFetchedAt = Number(storedOnline.fetchedAt) || 0;
+      }
+      applyStoredPriceState();
+      render();
+    }).catch(() => {});
   }
   globalThis.addEventListener?.(PRICES_EVENT, onPrices);
 
@@ -1501,6 +2011,8 @@ function createBar(ctx, container, getSettings) {
     clearInterval(tickTimer);
     clearInterval(quotaTimer);
     clearInterval(magpieTimer);
+    clearInterval(magpieHistoryTimer);
+    clearInterval(onlineTimer);
     clearTimeout(resizeTimer);
     window.removeEventListener("resize", onResize);
     document.removeEventListener("visibilitychange", onVisibility);
@@ -1533,18 +2045,30 @@ function createBar(ctx, container, getSettings) {
   seedSummaryQuota();
   refreshQuota();
   refreshMagpie();
+  refreshMagpieHistory();
   refreshTurns(state.sid, true);
   refreshBranch(currentCwd());
-  ctx.storage.get(PRICES_KEY)
-    .then((stored) => {
-      if (!alive) return;
-      priceConfig = normalizePriceConfig(stored);
-      render();
-    })
-    .catch(() => {});
+  Promise.all([
+    ctx.storage.get(PRICES_KEY).catch(() => null),
+    ctx.storage.get(TokmonPriceCore.LEGACY_PRICES_KEY).catch(() => null),
+    ctx.storage.get(TokmonPriceCore.ONLINE_PRICES_KEY).catch(() => null),
+  ]).then(([stored, legacyStored, storedOnline]) => {
+    if (!alive) return;
+    rawPriceStored = stored || null;
+    legacyPriceStored = legacyStored || null;
+    if (storedOnline && storedOnline.catalog) {
+      onlineCatalogStored = storedOnline.catalog;
+      onlineFetchedAt = Number(storedOnline.fetchedAt) || 0;
+    }
+    applyStoredPriceState();
+    render();
+    void maybeRefreshOnlinePrices(false);
+  }).catch(() => { void maybeRefreshOnlinePrices(false); });
+  onlineTimer = setInterval(() => { void maybeRefreshOnlinePrices(false); }, 60 * 60 * 1000);
   tickTimer = setInterval(tick, 1000);
   quotaTimer = setInterval(refreshQuota, QUOTA_REFRESH_MS);
   magpieTimer = setInterval(refreshMagpie, MAGPIE_REFRESH_MS);
+  magpieHistoryTimer = setInterval(refreshMagpieHistory, 600_000);
 
 
 
