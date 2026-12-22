@@ -482,6 +482,8 @@ const SINGLETON = Symbol.for("local.tokmon-statusline.singleton");
 const DEFAULTS = {
   visible: true,
   quota: true,
+  quotaPace: true,
+  quotaAutoHide: false,
   sessionTokens: true,
   tps: true,
   cost: true,
@@ -625,6 +627,21 @@ function levelOf(ratio) {
   if (ratio >= 0.8) return "tkm-danger";
   if (ratio >= 0.5) return "tkm-warn";
   return "tkm-ok";
+}
+
+function computeQuotaPace(ratio, resetAt, windowMs, now = Date.now()) {
+  if (!windowMs || ratio === null || ratio === undefined) return null;
+  const at = Date.parse(resetAt || "");
+  if (!Number.isFinite(at)) return null;
+  const remainingMs = at - now;
+  if (remainingMs <= 0 || remainingMs >= windowMs) return null;
+  const elapsedFraction = (windowMs - remainingMs) / windowMs;
+  if (elapsedFraction <= 0) return null;
+  const projected = ratio / elapsedFraction;
+  if (ratio < 0.1) return { kind: "normal", projected };
+  if (projected > 1) return { kind: "critical", projected };
+  if (projected >= 0.9) return { kind: "warning", projected };
+  return { kind: "normal", projected };
 }
 
 function shortWorkdir(cwd) {
@@ -886,6 +903,8 @@ function createBar(ctx, container, getSettings) {
   let branchBusy = false;
   let turnsBusy = false;
   let quotaBusy = false;
+  let quotaFailures = 0;
+  let quotaNextAllowedAt = 0;
   let magpieBusy = false;
   let magpieHistoryBusy = false;
   let magpieHotRows = [];
@@ -1140,23 +1159,39 @@ function createBar(ctx, container, getSettings) {
       .catch(() => {});
   }
 
-  function refreshQuota() {
+  function refreshQuota(force) {
     if (!alive || quotaBusy) return;
+    if (!force && quotaNextAllowedAt && Date.now() < quotaNextAllowedAt) return;
     quotaBusy = true;
     request("quota.balances", { refresh: true }, QUOTA_TIMEOUT_MS)
       .then((data) => {
-        if (!alive || !data) return;
+        if (!alive || !data) {
+          if (alive) {
+            quotaFailures += 1;
+            quotaNextAllowedAt = Date.now() + Math.min(300_000, 15_000 * 2 ** Math.min(quotaFailures - 1, 5));
+          }
+          return;
+        }
         const parsed = parseBalanceQuota(data);
         const base = data && data.magpie && typeof data.magpie.baseUrl === "string" ? data.magpie.baseUrl.trim() : "";
         if (base && base !== state.magpieBaseUrl) state.magpieBaseUrl = base;
         if (hasAnyQuota(parsed)) {
+          quotaFailures = 0;
+          quotaNextAllowedAt = 0;
           state.balanceQuota = parsed;
           clearError("quota.balances");
           render();
+        } else {
+          quotaFailures += 1;
+          quotaNextAllowedAt = Date.now() + Math.min(300_000, 15_000 * 2 ** Math.min(quotaFailures - 1, 5));
         }
         if (!state.magpieLoadedAt && !magpieBusy) refreshMagpie();
       })
-      .catch((error) => noteError("quota.balances", error))
+      .catch((error) => {
+        quotaFailures += 1;
+        quotaNextAllowedAt = Date.now() + Math.min(300_000, 15_000 * 2 ** Math.min(quotaFailures - 1, 5));
+        noteError("quota.balances", error);
+      })
       .finally(() => { quotaBusy = false; });
   }
 
@@ -1374,13 +1409,25 @@ function createBar(ctx, container, getSettings) {
     if (!entry) return null;
     const stale = Boolean(fromBalance && state.balanceQuota.observedAt && Date.now() - state.balanceQuota.observedAt > QUOTA_STALE_MS);
     const ratio = clamp01(entry.ratio);
-    const percent = (ratio * 100).toFixed(1) + "%" + (stale ? "~" : "");
+    const windowMs = slotKey === "five" ? 5 * 60 * 60_000 : slotKey === "week" ? 7 * 24 * 60 * 60_000 : 0;
+    const pace = settings.quotaPace ? computeQuotaPace(entry.ratio, entry.resetAt, windowMs) : null;
+    const staticLevel = levelOf(ratio);
+    const level = pace && pace.kind === "critical"
+      ? "tkm-danger"
+      : (pace && pace.kind === "warning" && staticLevel !== "tkm-danger") ? "tkm-warn" : staticLevel;
+    const paceAlert = Boolean(pace && (pace.kind === "warning" || pace.kind === "critical"));
+    const full = entry.ratio >= 1;
+    const percent = (full ? "⚠ " : "") + (ratio * 100).toFixed(1) + "%" + (paceAlert ? " ▲" : "") + (stale ? "~" : "");
     const resetText = entry.resetAt ? `↺ ${formatCountdown(entry.resetAt)}` : "";
     const resetTitle = entry.resetAt ? `重置时间：${formatLocalTime(entry.resetAt)}` : "";
+    const paceTitle = pace
+      ? `；按当前速度预计重置时用到 ${Math.round(pace.projected * 100)}%（${pace.kind === "critical" ? "将提前耗尽" : pace.kind === "warning" ? "消耗偏快" : "节奏正常"}）`
+      : "";
     const title = `${slotKey === "five" ? "5 小时" : slotKey === "week" ? "每周" : "月度"}额度：已用 ${(ratio * 100).toFixed(1)}%` +
-      (resetTitle ? `，${resetTitle}` : "") +
+      (full ? "（额度已用满）" : "") +
+      (resetTitle ? `，${resetTitle}` : "") + paceTitle +
       (stale ? "（数据超过 10 分钟未更新）" : "");
-    return { ratio, level: levelOf(ratio), percent, resetText, resetTitle, title };
+    return { ratio, level, percent, resetText, resetTitle, title, stale, pace };
   }
 
   function computeModel() {
@@ -1563,24 +1610,30 @@ function createBar(ctx, container, getSettings) {
       cost = computeCost(resolved, subCount);
       const hasSpeed = (step) => {
         const s = num(step.speed);
-        return s !== null && s > 0;
+        return s !== null && s > 0 && s <= 1000;
       };
       const medianSpeed = (list) => {
-        const rates = list.map((step) => num(step.speed)).filter((s) => s !== null && s > 0).sort((a, b) => a - b);
+        const rates = list.map((step) => num(step.speed)).filter((s) => s !== null && s > 0 && s <= 1000).sort((a, b) => a - b);
         if (!rates.length) return null;
         const mid = Math.floor(rates.length / 2);
         return rates.length % 2 ? rates[mid] : (rates[mid - 1] + rates[mid]) / 2;
       };
       const isMainStep = (step) => !step.agent || step.agent === "main";
-      const TPS_WINDOW = 10;
-      const validMainAll = main.filter(hasSpeed);
-      const validSubAll = all.filter((step) => !isMainStep(step) && hasSpeed(step));
+      const nowMs = Date.now();
+      const isRecent = (step) => {
+        const t = Date.parse(step.at || "");
+        return Number.isFinite(t) && nowMs - t >= -60_000 && nowMs - t < 180_000;
+      };
+      const TPS_WINDOW = 5;
+      const validMainAll = main.filter((step) => hasSpeed(step) && isRecent(step));
+      const validSubAll = all.filter((step) => !isMainStep(step) && hasSpeed(step) && isRecent(step));
       const validMain = validMainAll.slice(-TPS_WINDOW);
       const validSub = validSubAll.slice(-TPS_WINDOW);
       let rate = medianSpeed(validMain);
-      if (rate === null && state.lastTps) rate = state.lastTps;
+      const fresh = rate !== null;
+      if (!fresh && state.lastTps) rate = state.lastTps;
       if (rate !== null && Number.isFinite(rate) && rate > 0) {
-        state.lastTps = rate;
+        if (fresh) state.lastTps = rate;
         const fmtRate = (v) => (v >= 100 ? v.toFixed(0) : v.toFixed(1));
         const rateText = fmtRate(rate);
         const subRate = medianSpeed(validSub);
@@ -1589,8 +1642,11 @@ function createBar(ctx, container, getSettings) {
           : "";
         tps = {
           text: `${rateText} tok/s`,
-          title: `实时生成速度：按 Magpie 口径取最近 ${Math.max(1, validMain.length)} 次已测速请求各自速度的中位数（${rateText} tok/s）${subText}${session && session.busy ? " · 正在生成" : " · 空闲保留最后值"}`,
-          busy: Boolean(session && session.busy),
+          title: fresh
+            ? `实时生成速度：按 Magpie 口径取最近 3 分钟内最近 ${validMain.length} 次已测速请求各自速度的中位数（${rateText} tok/s）${subText}${session && session.busy ? " · 正在生成" : " · 空闲"}`
+            : `最近一次生成速度 ${rateText} tok/s（最近 3 分钟无新测速样本，灰色显示；生成后自动刷新）`,
+          busy: Boolean(session && session.busy) && fresh,
+          stale: !fresh,
         };
       }
     }
@@ -1630,7 +1686,12 @@ function createBar(ctx, container, getSettings) {
     const showContext = settings.context && Boolean(view.context.text);
     const showModes = settings.modes && view.modes.length > 0;
     const showQuotaFive = settings.quota && Boolean(view.quota.five);
-    const showQuotaWeek = settings.quota && Boolean(view.quota.week);
+    const weekAutoHidden = Boolean(
+      settings.quotaAutoHide && view.quota.week && view.quota.five
+      && view.quota.week.ratio < 0.8
+      && !(view.quota.week.pace && (view.quota.week.pace.kind === "warning" || view.quota.week.pace.kind === "critical")),
+    );
+    const showQuotaWeek = settings.quota && Boolean(view.quota.week) && !weekAutoHidden;
     const showQuotaMonth = settings.quota && Boolean(view.quota.month);
     const showTokens = settings.sessionTokens && Boolean(view.tokens);
     const showCost = settings.cost && Boolean(view.cost);
@@ -1679,7 +1740,7 @@ function createBar(ctx, container, getSettings) {
       for (let i = 0; i < slot.cells.length; i += 1) {
         setClass(slot.cells[i], `tkm-cell${i < filled ? ` ${level}` : ""}`);
       }
-      slot.wrap.className = `tkm-quota${data.percent.endsWith("~") ? " tkm-stale" : ""}`;
+      slot.wrap.className = `tkm-quota${data.stale ? " tkm-stale" : ""}`;
     }
 
     if (showTokens) {
@@ -1691,6 +1752,7 @@ function createBar(ctx, container, getSettings) {
       setTitle(costEl, view.cost.title);
     }
     if (showTps) {
+      setClass(tpsEl, view.tps.stale ? "tkm-item tkm-num tkm-tps tkm-stale" : "tkm-item tkm-num tkm-tps");
       setText(tpsValEl, view.tps.text);
       setTitle(tpsEl, view.tps.title);
     }
@@ -1717,7 +1779,7 @@ function createBar(ctx, container, getSettings) {
       showBg, showLoc, showBranch,
     ]);
 
-    const busyNow = Boolean(view.busy && view.tps && settings.tps);
+    const busyNow = Boolean(view.tps && view.tps.busy && settings.tps);
     if (bar.classList.contains("tkm-busy") !== busyNow) bar.classList.toggle("tkm-busy", busyNow);
 
     positionBar();
