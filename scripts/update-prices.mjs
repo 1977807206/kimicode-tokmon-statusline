@@ -357,7 +357,22 @@ async function main() {
   }
 
   const catalog = { version: 1, updatedAt, cutoffDate, models };
-  fs.writeFileSync(path.join(ROOT, "prices.json"), JSON.stringify(catalog, null, 2) + "\n", "utf8");
+  let effectiveUpdatedAt = updatedAt;
+  const pricesPath = path.join(ROOT, "prices.json");
+  if (fs.existsSync(pricesPath)) {
+    try {
+      const prev = JSON.parse(fs.readFileSync(pricesPath, "utf8"));
+      const a = JSON.stringify({ ...prev, updatedAt: "" });
+      const b = JSON.stringify({ ...catalog, updatedAt: "" });
+      if (a === b && prev.updatedAt) effectiveUpdatedAt = prev.updatedAt;
+    } catch { /* regenerate */ }
+  }
+  catalog.updatedAt = effectiveUpdatedAt;
+  const catalogJson = JSON.stringify(catalog, null, 2) + "\n";
+  const pricesFile = pricesPath;
+  if (!fs.existsSync(pricesFile) || fs.readFileSync(pricesFile, "utf8") !== catalogJson) {
+    fs.writeFileSync(pricesFile, catalogJson, "utf8");
+  }
 
   const body = fs.readFileSync(path.join(ROOT, "scripts", "price-core-body.js"), "utf8");
   const block = [
@@ -374,7 +389,8 @@ async function main() {
     const content = fs.readFileSync(full, "utf8");
     const re = /\/\* PRICE_CORE_START \*\/[\s\S]*?\/\* PRICE_CORE_END \*\//;
     if (!re.test(content)) throw new Error(`${file} 缺少 PRICE_CORE 标记区块`);
-    fs.writeFileSync(full, content.replace(re, () => block), "utf8");
+    const nextContent = content.replace(re, () => block);
+    if (nextContent !== content) fs.writeFileSync(full, nextContent, "utf8");
   }
 
   const freeEntry = models["hy4-flash-free"].prices["*"];
