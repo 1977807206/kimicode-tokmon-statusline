@@ -498,7 +498,7 @@ const DEFAULTS = {
 
 const CSS = `
 .tkm-bar[hidden]{display:none!important}
-html.tkm-raised .composer{padding-bottom:44px!important}
+html.tkm-raised .composer{padding-bottom:calc(12px + var(--tkm-slot-h,18px))!important;transition:padding-bottom .2s ease-out}
 .tkm-bar{position:fixed;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:0;row-gap:3px;width:max-content;max-width:calc(100vw - 24px);min-height:${BAR_HEIGHT}px;height:auto;padding:2px 10px;font:500 11px/1 var(--font-ui,"Segoe UI","Microsoft YaHei",system-ui,sans-serif);color:var(--color-text-secondary,#5c6370);background:color-mix(in srgb,var(--color-surface,#ffffff) 90%,transparent);border:1px solid color-mix(in srgb,var(--color-line,rgba(128,128,128,.28)) 72%,transparent);border-radius:9px;box-shadow:0 1px 6px rgba(0,0,0,.10);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);white-space:nowrap;overflow:hidden;user-select:none;pointer-events:auto;z-index:1}
 .tkm-bar *{box-sizing:border-box}
 .tkm-unit{display:inline-flex;align-items:center;flex:0 0 auto;max-width:100%;min-width:0;line-height:1}
@@ -1009,6 +1009,8 @@ function createBar(ctx, container, getSettings) {
   let logs = new Map();
   let activeDetail = null;
   let lastView = null;
+  let committedSlotH = BAR_HEIGHT;
+  let slotShrinkTimer = null;
   const aborters = new Set();
 
   const state = {
@@ -2359,6 +2361,31 @@ function createBar(ctx, container, getSettings) {
     }
   }
 
+  function syncSlotHeight(measuredH) {
+    const root = doc.documentElement;
+    if (!root) return;
+    const next = Math.max(BAR_HEIGHT, Math.ceil(measuredH || BAR_HEIGHT));
+    if (slotShrinkTimer && next >= committedSlotH) {
+      clearTimeout(slotShrinkTimer);
+      slotShrinkTimer = null;
+    }
+    if (next >= committedSlotH) {
+      if (next === committedSlotH) return;
+      committedSlotH = next;
+      root.style.setProperty("--tkm-slot-h", `${committedSlotH}px`);
+      return;
+    }
+    if (slotShrinkTimer) return;
+    slotShrinkTimer = setTimeout(() => {
+      slotShrinkTimer = null;
+      if (!alive) return;
+      const currentH = Math.max(BAR_HEIGHT, Math.ceil(bar.getBoundingClientRect().height || BAR_HEIGHT));
+      if (currentH >= committedSlotH) return;
+      committedSlotH = currentH;
+      root.style.setProperty("--tkm-slot-h", `${committedSlotH}px`);
+    }, 1200);
+  }
+
   function positionBar() {
     if (!alive) return;
     const composer = doc.querySelector(".composer");
@@ -2395,7 +2422,8 @@ function createBar(ctx, container, getSettings) {
     const rightBound = paneRect && paneRect.width > 120 ? paneRect.right - 12 : window.innerWidth - 12;
     const center = car.left + car.width / 2;
     const left = Math.round(Math.max(Math.max(12, leftBound), Math.min(center - barW / 2, rightBound - barW)));
-    const bottom = Math.min(window.innerHeight - 4, cr.bottom - 4);
+    syncSlotHeight(barH);
+    const bottom = Math.min(window.innerHeight - 2, cr.bottom);
     const top = Math.max(0, Math.round(bottom - barH));
     if (bar.style.left !== `${left}px`) bar.style.left = `${left}px`;
     if (bar.style.top !== `${top}px`) bar.style.top = `${top}px`;
@@ -2506,6 +2534,8 @@ function createBar(ctx, container, getSettings) {
     clearInterval(magpieTimer);
     clearInterval(magpieHistoryTimer);
     clearTimeout(resizeTimer);
+    if (slotShrinkTimer) clearTimeout(slotShrinkTimer);
+    try { doc.documentElement && doc.documentElement.style.removeProperty("--tkm-slot-h"); } catch { /* ignore */ }
     window.removeEventListener("resize", onResize);
     document.removeEventListener("visibilitychange", onVisibility);
     document.removeEventListener("pointerdown", onDocPointerDown, true);
