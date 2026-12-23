@@ -2342,21 +2342,8 @@ function createBar(ctx, container, getSettings) {
       const rect = unit.wrap.getBoundingClientRect();
       if (rect.width === 0 && rect.height === 0) continue;
       const rowStart = prevTop !== null && rect.top > prevTop + 2;
-      if (rowStart) {
-        if (unit.sep.style.visibility !== "hidden") unit.sep.style.visibility = "hidden";
-        if (unit.sep.style.width !== "0px") unit.sep.style.width = "0px";
-        if (unit.sep.style.marginLeft !== "0px") {
-          unit.sep.style.marginLeft = "0px";
-          unit.sep.style.marginRight = "0px";
-        }
-      } else {
-        if (unit.sep.style.visibility === "hidden") unit.sep.style.visibility = "";
-        if (unit.sep.style.width === "0px") unit.sep.style.width = "";
-        if (unit.sep.style.marginLeft === "0px") {
-          unit.sep.style.marginLeft = "";
-          unit.sep.style.marginRight = "";
-        }
-      }
+      const nextOpacity = rowStart ? "0" : "";
+      if (unit.sep.style.opacity !== nextOpacity) unit.sep.style.opacity = nextOpacity;
       prevTop = rect.top;
     }
   }
