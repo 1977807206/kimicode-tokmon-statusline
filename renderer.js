@@ -483,7 +483,6 @@ const DEFAULTS = {
   visible: true,
   quota: true,
   quotaPace: true,
-  quotaAutoHide: false,
   sessionTokens: true,
   tps: true,
   cost: true,
@@ -733,7 +732,7 @@ function windowSlotFromKey(key) {
 
 // quota.balances -> {five, week, month, observedAt}
 function parseBalanceQuota(data) {
-  const out = { five: null, week: null, month: null, observedAt: 0 };
+  const out = { five: null, week: null, month: null, monthCode: null, observedAt: 0 };
   const code = data && data.kimiCode;
   if (!code || !Array.isArray(code.windows)) return out;
   let monthTotal = null;
@@ -751,6 +750,7 @@ function parseBalanceQuota(data) {
     }
   }
   out.month = monthTotal || monthCode;
+  out.monthCode = monthCode;
   const observed = Date.parse((code && code.observedAt) || "");
   if (Number.isFinite(observed)) out.observedAt = observed;
   return out;
@@ -758,7 +758,7 @@ function parseBalanceQuota(data) {
 
 // cache.summary.quota.value.quota.usages -> {five, week, month}
 function parseSummaryQuota(summary) {
-  const out = { five: null, week: null, month: null };
+  const out = { five: null, week: null, month: null, monthCode: null };
   const state = summary && summary.quota && summary.quota.state;
   if (state !== "AVAILABLE" && state !== "EXHAUSTED") return out;
   const usages = summary && summary.quota && summary.quota.value && summary.quota.value.quota && summary.quota.value.quota.usages;
@@ -778,6 +778,7 @@ function parseSummaryQuota(summary) {
     }
   }
   out.month = monthTotal || monthCode;
+  out.monthCode = monthCode;
   return out;
 }
 
@@ -1020,8 +1021,8 @@ function createBar(ctx, container, getSettings) {
     turnsComplete: false,
     turnsTruncated: false,
     turnsFetchedAt: 0,
-    balanceQuota: { five: null, week: null, month: null, observedAt: 0 },
-    summaryQuota: { five: null, week: null, month: null },
+    balanceQuota: { five: null, week: null, month: null, monthCode: null, observedAt: 0 },
+    summaryQuota: { five: null, week: null, month: null, monthCode: null },
     branch: null,
     branchCwd: "",
     branchAt: 0,
@@ -1581,7 +1582,9 @@ function createBar(ctx, container, getSettings) {
       (full ? "（额度已用满）" : "") +
       (resetTitle ? `，${resetTitle}` : "") + paceTitle +
       (stale ? "（数据超过 10 分钟未更新）" : "");
-    return { ratio, level, percent, resetText, resetTitle, title, stale, pace, full, resetAt: entry.resetAt || "" };
+    const codeMonth = slotKey === "month" ? (preferSummary ? (state.summaryQuota && state.summaryQuota.monthCode) : (state.balanceQuota && state.balanceQuota.monthCode)) : null;
+    const codeRatio = codeMonth ? codeMonth.ratio : null;
+    return { ratio, level, percent, resetText, resetTitle, title, stale, pace, full, resetAt: entry.resetAt || "", codeRatio };
   }
 
   function computeModel() {
@@ -1910,7 +1913,7 @@ function createBar(ctx, container, getSettings) {
       { key: "five", title: "5 小时额度" },
       { key: "week", title: "每周额度" },
       { key: "month", title: "月度额度" },
-    ];
+    ].filter((s) => Boolean(view.quota[s.key]));
     const anyCritical = slots.some((s) => view.quota[s.key] && view.quota[s.key].pace && view.quota[s.key].pace.kind === "critical");
     const anyWarn = slots.some((s) => view.quota[s.key] && view.quota[s.key].pace && view.quota[s.key].pace.kind === "warning");
     const topTag = anyCritical
@@ -1934,6 +1937,7 @@ function createBar(ctx, container, getSettings) {
       html += trackHtml(q.ratio, barColor(q.level));
       html += `<div class="tkm-pop-rows">`
         + rowHtml("剩余可用", esc(pctText(1 - q.ratio)))
+        + (slotKey === "month" && q.codeRatio !== null ? rowHtml("其中 Code 部分", esc(pctText(q.codeRatio))) : "")
         + (countdown ? rowHtml("距重置", esc(countdown)) : "")
         + (resetLocal ? rowHtml("重置时间", esc(resetLocal)) : "")
         + `</div>`;
@@ -1964,7 +1968,8 @@ function createBar(ctx, container, getSettings) {
       + slots.map((s) => colHtml(s.key, s.title)).join("")
       + `</div>`;
     html += `<div class="tkm-pop-foot">「预计用到」指按当前平均速度（已用比例 ÷ 窗口已过时间比例）线性外推至重置时的用量估算，仅作节奏参考，非实际扣费或硬上限；窗口前 10% 或用量低于 3% 时不外推。</div>`;
-    return html;
+    const widthPx = slots.length <= 1 ? 290 : slots.length === 2 ? 424 : 612;
+    return { html, widthPx };
   }
 
   function dualUsagePanelHtml(view) {
@@ -2090,7 +2095,8 @@ function createBar(ctx, container, getSettings) {
       return { html };
     }
     if (key === "quota-five" || key === "quota-week" || key === "quota-month") {
-      return { html: quotaOverviewPanelHtml(view), quotaWide: true };
+      const built = quotaOverviewPanelHtml(view);
+      return { html: built.html, quotaWide: true, quotaWidth: built.widthPx };
     }
     if (key === "tokens" || key === "cost" || key === "tps") {
       const built = dualUsagePanelHtml(view);
@@ -2184,6 +2190,7 @@ function createBar(ctx, container, getSettings) {
     panel.classList.toggle("tkm-pop-wide", Boolean(built.wide));
     panel.classList.toggle("tkm-pop-dual", Boolean(built.dual));
     panel.classList.toggle("tkm-pop-quota", Boolean(built.quotaWide));
+    panel.style.width = built.quotaWidth ? `${built.quotaWidth}px` : "";
     if (panelBody.__lastHtml !== built.html) {
       panelBody.innerHTML = built.html;
       panelBody.__lastHtml = built.html;
@@ -2232,12 +2239,7 @@ function createBar(ctx, container, getSettings) {
     const showContext = settings.context && Boolean(view.context.text);
     const showModes = settings.modes && view.modes.length > 0;
     const showQuotaFive = settings.quota && Boolean(view.quota.five);
-    const weekAutoHidden = Boolean(
-      settings.quotaAutoHide && view.quota.week && view.quota.five
-      && view.quota.week.ratio < 0.8
-      && !(view.quota.week.pace && (view.quota.week.pace.kind === "warning" || view.quota.week.pace.kind === "critical")),
-    );
-    const showQuotaWeek = settings.quota && Boolean(view.quota.week) && !weekAutoHidden;
+    const showQuotaWeek = settings.quota && Boolean(view.quota.week);
     const showQuotaMonth = settings.quota && Boolean(view.quota.month);
     const showTokens = settings.sessionTokens && Boolean(view.tokens);
     const showCost = settings.cost && Boolean(view.cost);
