@@ -551,6 +551,8 @@ html.tkm-raised .composer{padding-bottom:calc(12px + var(--tkm-slot-h,18px))!imp
 .tkm-pop-arrow{position:absolute;width:10px;height:10px;background:color-mix(in srgb,var(--color-surface,#ffffff) 95%,transparent);border-right:1px solid color-mix(in srgb,var(--color-line,rgba(128,128,128,.28)) 80%,transparent);border-bottom:1px solid color-mix(in srgb,var(--color-line,rgba(128,128,128,.28)) 80%,transparent);transform:rotate(45deg)}
 .tkm-pop-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .tkm-pop-title{font-size:12.5px;font-weight:700;color:var(--color-text,#222)}
+.tkm-pop-head-tags{display:flex;align-items:center;gap:6px}
+.tkm-pop-plan{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;color:light-dark(#6d4bd8,#b9a6ff);background:color-mix(in srgb,#6d4bd8 13%,transparent);letter-spacing:.02em;white-space:nowrap}
 .tkm-pop-tag{font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--color-text-muted,#888) 15%,transparent);color:var(--color-text-secondary,#5c6370);white-space:nowrap}
 .tkm-pop-tag.tkm-ok{color:var(--color-success,#2f9e6a);background:color-mix(in srgb,var(--color-success,#2f9e6a) 14%,transparent)}
 .tkm-pop-tag.tkm-warn{color:var(--color-warning,#b7791f);background:color-mix(in srgb,var(--color-warning,#b7791f) 14%,transparent)}
@@ -629,6 +631,26 @@ function getStore(name) {
     return pinia._s.get(name) || null;
   } catch {
     return null;
+  }
+}
+
+function readPlanName() {
+  try {
+    const app = document.querySelector("#app");
+    const pinia = app && app.__vue_app__ && app.__vue_app__.config
+      ? app.__vue_app__.config.globalProperties.$pinia
+      : null;
+    if (!pinia || !pinia._s || typeof pinia._s.forEach !== "function") return "";
+    let found = "";
+    pinia._s.forEach((store) => {
+      if (found || !store || typeof store !== "object" || !store.managedUserInfo) return;
+      const info = store.managedUserInfo;
+      const name = info && typeof info.userLevelName === "string" ? info.userLevelName.trim() : "";
+      if (name) found = name;
+    });
+    return found;
+  } catch {
+    return "";
   }
 }
 
@@ -1849,6 +1871,7 @@ function createBar(ctx, container, getSettings) {
     return {
       sid,
       alive,
+      planName: readPlanName(),
       perm: permission,
       model,
       context,
@@ -1963,7 +1986,8 @@ function createBar(ctx, container, getSettings) {
       return html + `</div>`;
     };
 
-    let html = `<div class="tkm-pop-head"><span class="tkm-pop-title">官方额度</span>${topTag}</div>`;
+    const planBadge = view.planName ? `<span class="tkm-pop-plan">${esc(view.planName)}</span>` : "";
+    let html = `<div class="tkm-pop-head"><span class="tkm-pop-title">官方额度</span><span class="tkm-pop-head-tags">${planBadge}${topTag}</span></div>`;
     html += `<div class="tkm-quota-cols">`
       + slots.map((s) => colHtml(s.key, s.title)).join("")
       + `</div>`;
