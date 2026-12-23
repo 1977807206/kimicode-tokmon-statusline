@@ -577,6 +577,26 @@ html.tkm-raised .composer{padding-bottom:calc(12px + var(--tkm-bar-h,${BAR_HEIGH
 .tkm-pop-foot{margin-top:8px;font-size:10.5px;line-height:1.5;color:var(--color-text-muted,var(--color-text-secondary,#7a8190))}
 .tkm-pop-text{user-select:text;font-size:11.5px;color:var(--color-text,#222);word-break:break-all;line-height:1.5}
 .tkm-pop-sub{font-size:11px;color:var(--color-text-secondary,#5c6370);margin-bottom:2px}
+
+.tkm-pop-dual{width:560px}
+.tkm-dual-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 12px;padding:8px 10px;border-radius:9px;background:color-mix(in srgb,var(--color-text-muted,#888) 9%,transparent)}
+.tkm-dual-sum-label{font-size:10.5px;color:var(--color-text-muted,#888);margin-bottom:2px}
+.tkm-dual-sum-val{font-size:15px;font-weight:700;color:var(--color-text,#222);font-variant-numeric:tabular-nums}
+.tkm-dual-sum-sub{font-size:10px;color:var(--color-text-secondary,#5c6370);margin-top:2px;font-variant-numeric:tabular-nums}
+.tkm-dual-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.tkm-dual-col{border:1px solid color-mix(in srgb,var(--color-line,rgba(128,128,128,.28)) 65%,transparent);border-radius:10px;padding:10px 12px;background:color-mix(in srgb,var(--color-text-muted,#888) 5%,transparent)}
+.tkm-dual-col-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
+.tkm-dual-col-title{font-size:12.5px;font-weight:700;color:var(--color-text,#222)}
+.tkm-dual-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.tkm-dual-tps{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:1px}
+.tkm-dual-tps-val{font-size:18px;font-weight:700;color:var(--color-success,#2f9e6a);font-variant-numeric:tabular-nums}
+.tkm-dual-mini{font-size:10.5px;color:var(--color-text-muted,#888);margin-bottom:2px}
+.tkm-dual-subhead{margin-top:8px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--color-line,rgba(128,128,128,.22)) 70%,transparent);display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:5px}
+.tkm-dual-subtitle{font-size:11px;font-weight:700;color:var(--color-text-secondary,#5c6370)}
+.tkm-dual-sidecost{font-size:12px;font-weight:700;color:var(--color-warning,#d99a2b);font-variant-numeric:tabular-nums}
+.tkm-dual-tokbig{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--color-text,#222)}
+.tkm-dual-empty{font-size:11px;color:var(--color-text-muted,#888);padding:8px 0;text-align:center}
+
 .tkm-busy .tkm-tps-val{animation:tkm-pulse 1s ease-in-out infinite}
 @keyframes tkm-pulse{0%,100%{opacity:1}50%{opacity:.45}}
 `;
@@ -1389,6 +1409,9 @@ function createBar(ctx, container, getSettings) {
     const catalog = TokmonPriceCore.BUILTIN_PRICES;
     const modelMap = new Map();
     const unmatchedSession = new Map();
+    const makeSide = () => ({ cny: 0, calls: 0, unpriced: 0, modelMap: new Map() });
+    const mainSide = makeSide();
+    const subSide = makeSide();
     let totalCny = 0;
     let pricedSteps = 0;
     let zeroSteps = 0;
@@ -1409,6 +1432,8 @@ function createBar(ctx, container, getSettings) {
       const step = item.step;
       const row = item.row;
       if (PC.isNonLlmCall(step, row)) continue;
+      const side = !step.agent || step.agent === "main" ? mainSide : subSide;
+      side.calls += 1;
       const m = stepMetrics(step, row);
       const tokens = m.inputOther + m.cacheRead + m.cacheCreation + m.output;
       const res = PC.resolveStepPrice(catalog, config, step, row);
@@ -1416,7 +1441,17 @@ function createBar(ctx, container, getSettings) {
       const group = addModel(groupKey, res.label);
       group.calls += 1;
       group.tokens += tokens;
+      let sGroup = side.modelMap.get(groupKey);
+      if (!sGroup) {
+        sGroup = { label: res.label, cny: 0, calls: 0, unpriced: 0, note: "", tokens: 0 };
+        side.modelMap.set(groupKey, sGroup);
+      }
+      sGroup.calls += 1;
+      sGroup.tokens += tokens;
       if (res.source === "unpriced") {
+        side.unpriced += 1;
+        sGroup.unpriced += 1;
+        if (!sGroup.note) sGroup.note = res.note;
         unpricedSteps += 1;
         group.unpriced += 1;
         if (!group.note) group.note = res.note;
@@ -1431,6 +1466,8 @@ function createBar(ctx, container, getSettings) {
       const stepMs = Date.parse((row && row.t) || (step && step.at) || "");
       const quad = PC.quadAtTime(res.price, res.offPeak, res.peakRule, stepMs);
       const costCny = res.source === "zero" ? 0 : PC.computeQuadCostCny(quad, m);
+      side.cny += costCny;
+      sGroup.cny += costCny;
       totalCny += costCny;
       pricedSteps += 1;
       group.cny += costCny;
@@ -1439,6 +1476,12 @@ function createBar(ctx, container, getSettings) {
       if (res.source === "provider") providerSteps += 1;
     }
 
+    const finishSide = (s) => ({
+      cny: s.cny,
+      calls: s.calls,
+      unpriced: s.unpriced,
+      models: Array.from(s.modelMap.values()).sort((a, b) => (b.cny - a.cny) || (b.tokens - a.tokens)),
+    });
     persistUnmatchedModels(unmatchedSession);
 
     const fmtNum = (value) => (value >= 100 ? value.toFixed(1) : value >= 1 ? value.toFixed(2) : value >= 0.01 ? value.toFixed(3) : value.toFixed(4));
@@ -1491,6 +1534,8 @@ function createBar(ctx, container, getSettings) {
       restCny: models.slice(8).reduce((sum, m) => sum + m.cny, 0),
       fmtNum,
       fmtMoney,
+      main: finishSide(mainSide),
+      sub: finishSide(subSide),
     };
   }
 
@@ -1678,22 +1723,31 @@ function createBar(ctx, container, getSettings) {
     let sessionHit = null;
     let cost = null;
     let tps = null;
+    let agentSplit = null;
     if (Array.isArray(turns)) {
       const all = turns.filter((step) => step && typeof step === "object");
       const main = all.filter((step) => !step.agent || step.agent === "main");
       const subCount = all.length - main.length;
       const resolved = resolveMagpieSteps(all);
-      let inputOther = 0;
-      let cacheRead = 0;
-      let cacheCreation = 0;
-      let output = 0;
+      const mainTok = { inputOther: 0, cacheRead: 0, cacheCreation: 0, output: 0 };
+      const subTok = { inputOther: 0, cacheRead: 0, cacheCreation: 0, output: 0 };
       for (const item of resolved) {
         const m = stepMetrics(item.step, item.row);
-        inputOther += m.inputOther;
-        cacheRead += m.cacheRead;
-        cacheCreation += m.cacheCreation;
-        output += m.output;
+        const bucket = !item.step.agent || item.step.agent === "main" ? mainTok : subTok;
+        bucket.inputOther += m.inputOther;
+        bucket.cacheRead += m.cacheRead;
+        bucket.cacheCreation += m.cacheCreation;
+        bucket.output += m.output;
       }
+      const inputOther = mainTok.inputOther + subTok.inputOther;
+      const cacheRead = mainTok.cacheRead + subTok.cacheRead;
+      const cacheCreation = mainTok.cacheCreation + subTok.cacheCreation;
+      const output = mainTok.output + subTok.output;
+      const summarizeTok = (t) => {
+        const total = t.inputOther + t.cacheRead + t.cacheCreation + t.output;
+        const inTotal = t.inputOther + t.cacheRead + t.cacheCreation;
+        return { ...t, total, hitPct: inTotal > 0 ? (t.cacheRead / inTotal) * 100 : null };
+      };
       const total = inputOther + cacheRead + cacheCreation + output;
       const inputTotal = inputOther + cacheRead + cacheCreation;
       const hitPct = inputTotal > 0 ? (cacheRead / inputTotal) * 100 : null;
@@ -1734,11 +1788,11 @@ function createBar(ctx, container, getSettings) {
       let rate = medianSpeed(validMain);
       const fresh = rate !== null;
       if (!fresh && state.lastTps) rate = state.lastTps;
+      const fmtRate = (v) => (v >= 100 ? v.toFixed(0) : v.toFixed(1));
+      const subRate = medianSpeed(validSub);
       if (rate !== null && Number.isFinite(rate) && rate > 0) {
         if (fresh) state.lastTps = rate;
-        const fmtRate = (v) => (v >= 100 ? v.toFixed(0) : v.toFixed(1));
         const rateText = fmtRate(rate);
-        const subRate = medianSpeed(validSub);
         const subText = validSub.length > 0 && subRate !== null
           ? `；子代理最近 ${validSub.length} 次已测速请求中位数 ${fmtRate(subRate)} tok/s`
           : "";
@@ -1755,6 +1809,24 @@ function createBar(ctx, container, getSettings) {
           subSamples: validSub.length,
         };
       }
+      agentSplit = {
+        mainSteps: main.length,
+        subSteps: subCount,
+        mainTokens: summarizeTok(mainTok),
+        subTokens: summarizeTok(subTok),
+        mainTps: {
+          rateText: rate !== null && rate > 0 ? fmtRate(rate) : "",
+          samples: validMain.length,
+          stale: !fresh,
+          has: rate !== null && rate > 0,
+        },
+        subTps: {
+          rateText: subRate !== null ? fmtRate(subRate) : "",
+          samples: validSub.length,
+          stale: false,
+          has: subRate !== null,
+        },
+      };
     }
 
     return {
@@ -1773,6 +1845,7 @@ function createBar(ctx, container, getSettings) {
       hit: sessionHit,
       cost,
       tps,
+      agentSplit,
       background,
       location,
       branch,
@@ -1816,6 +1889,79 @@ function createBar(ctx, container, getSettings) {
   function trackHtml(ratio, color) {
     const width = Math.min(100, Math.max(0, (num(ratio) || 0) * 100));
     return `<div class="tkm-pop-track"><div class="tkm-pop-fill" style="width:${width.toFixed(1)}%;background:${color}"></div></div>`;
+  }
+
+  function dualUsagePanelHtml(view) {
+    if (!view.agentSplit) {
+      return headHtml("用量 · 费用 · 速度", "加载中") + `<div class="tkm-dual-empty">正在加载本会话调用明细…</div>`;
+    }
+    const split = view.agentSplit;
+    const cost = view.cost;
+    const fmtMoney = cost ? cost.fmtMoney : ((cny) => "≈¥" + (cny >= 1 ? cny.toFixed(2) : cny.toFixed(4)));
+    const fmtInt = (v) => esc(Math.round(v || 0).toLocaleString("zh-CN"));
+    const modelRow = (item, sideTotalCny) => {
+      const share = sideTotalCny > 0 && item.cny > 0 ? Math.max(2, (item.cny / sideTotalCny) * 100) : 0;
+      const metaParts = [`${item.calls} 次`];
+      if (item.unpriced > 0 && item.unpriced < item.calls) metaParts.push(`${item.unpriced} 未计价`);
+      const costHtml = item.unpriced === item.calls
+        ? `<span class="tkm-pop-label">${esc(item.note ? "未公开定价" : "未计价")}</span>`
+        : `<span class="tkm-pop-mcost">${esc(fmtMoney(item.cny))}</span>`;
+      return `<div class="tkm-pop-mrow"><div class="tkm-pop-mtop"><span style="display:flex;align-items:baseline;gap:5px;min-width:0"><span class="tkm-pop-mname">${esc(item.label)}</span><span class="tkm-pop-mmeta" style="margin-left:0">${esc(metaParts.join(" · "))}</span></span>${costHtml}</div>`
+        + (share > 0 ? `<div class="tkm-pop-mbar"><div class="tkm-pop-mfill" style="width:${share.toFixed(1)}%"></div></div>` : "")
+        + `</div>`;
+    };
+
+    const columnHtml = (title, dotColor, stepsCount, tok, tpsInfo, sideCost) => {
+      const tpsVal = tpsInfo.has
+        ? `<span class="tkm-dual-tps-val" ${tpsInfo.stale ? 'style="opacity:.65"' : ""}>${esc(tpsInfo.rateText)} <span style="font-size:11px;font-weight:600">tok/s</span></span>`
+        : `<span class="tkm-dual-tps-val" style="color:var(--color-text-muted,#888)">—</span>`;
+      const tpsSub = tpsInfo.has
+        ? (tpsInfo.stale ? "近 3 分钟无新样本 · 显示上次测速值" : `近 3 分钟 ${tpsInfo.samples} 次测速中位数`)
+        : "近 3 分钟暂无测速样本";
+      let html = `<div class="tkm-dual-col"><div class="tkm-dual-col-head"><span class="tkm-dual-col-title"><span class="tkm-dual-dot" style="background:${dotColor}"></span>${esc(title)}</span><span class="tkm-pop-mmeta">${esc(stepsCount)} 步</span></div>`;
+      html += `<div class="tkm-dual-tps"><span class="tkm-pop-label">生成速度</span>${tpsVal}</div><div class="tkm-dual-mini">${esc(tpsSub)}</div>`;
+      html += `<div class="tkm-dual-subhead"><span class="tkm-dual-subtitle">Token 用量</span><span class="tkm-dual-mini" style="margin:0">${tok.hitPct !== null ? "命中率 " + tok.hitPct.toFixed(1) + "%" : "命中率 —"}</span></div>`;
+      html += `<div style="margin-bottom:4px"><span class="tkm-dual-tokbig">${esc(compact(tok.total))}</span></div>`;
+      if (tok.hitPct !== null) html += trackHtml(tok.hitPct / 100, barColor("tkm-ok"));
+      html += `<div class="tkm-pop-rows">`
+        + rowHtml("输入", fmtInt(tok.inputOther))
+        + rowHtml("缓存读", fmtInt(tok.cacheRead))
+        + rowHtml("缓存写", fmtInt(tok.cacheCreation))
+        + rowHtml("输出", fmtInt(tok.output))
+        + `</div>`;
+      html += `<div class="tkm-dual-subhead"><span class="tkm-dual-subtitle">模型费用</span><span class="tkm-dual-sidecost">${sideCost && sideCost.calls > 0 ? esc(fmtMoney(sideCost.cny)) : "—"}</span></div>`;
+      if (sideCost && sideCost.models.length > 0) {
+        html += sideCost.models.map((m) => modelRow(m, sideCost.cny)).join("");
+        if (sideCost.unpriced > 0) html += `<div class="tkm-dual-mini" style="margin-top:-2px">${sideCost.unpriced} 次未计价未计入上方金额</div>`;
+      } else {
+        html += `<div class="tkm-dual-empty">${sideCost && sideCost.calls === 0 ? "暂无调用" : "暂无模型费用数据"}</div>`;
+      }
+      return html + `</div>`;
+    };
+
+    const mainTokTotal = split.mainTokens.total;
+    const subTokTotal = split.subTokens.total;
+    const totalTok = mainTokTotal + subTokTotal;
+    const totalCny = cost ? cost.totalCny : 0;
+    let html = headHtml("用量 · 费用 · 速度", view.busy ? "生成中" : "空闲", view.busy ? "tkm-ok" : "");
+    html += `<div class="tkm-dual-summary">`
+      + `<div><div class="tkm-dual-sum-label">合计费用</div><div class="tkm-dual-sum-val">${cost ? esc(fmtMoney(totalCny)) : "—"}</div><div class="tkm-dual-sum-sub">主 ${cost ? esc(fmtMoney(cost.main.cny)) : "—"} · 子 ${cost ? esc(fmtMoney(cost.sub.cny)) : "—"}</div></div>`
+      + `<div><div class="tkm-dual-sum-label">合计 Token</div><div class="tkm-dual-sum-val">${esc(compact(totalTok))}</div><div class="tkm-dual-sum-sub">主 ${esc(compact(mainTokTotal))} · 子 ${esc(compact(subTokTotal))}</div></div>`
+      + `<div><div class="tkm-dual-sum-label">调用步数</div><div class="tkm-dual-sum-val">${esc(split.mainSteps + split.subSteps)}</div><div class="tkm-dual-sum-sub">主 ${split.mainSteps} · 子 ${split.subSteps}</div></div>`
+      + `</div>`;
+    html += `<div class="tkm-dual-cols">`
+      + columnHtml("主代理", "#4FA8FF", split.mainSteps, split.mainTokens, split.mainTps, cost && cost.main)
+      + columnHtml("子代理", "#8b5cf6", split.subSteps, split.subTokens, split.subTps, cost && cost.sub)
+      + `</div>`;
+
+    const foots = [];
+    if (cost) {
+      if (cost.manualSteps > 0 || cost.providerSteps > 0) foots.push(`手动规则 ${cost.manualSteps} 次 · 供应商专属价 ${cost.providerSteps} 次`);
+      foots.push(`按人民币单价估算，不使用 Magpie 金额 · 1 USD = ${cost.fx} CNY · 价格库更新于 ${cost.updatedLabel}`);
+    }
+    if (view.tokens && view.tokens.detail && view.tokens.detail.truncated) foots.push("已达翻页上限，仅统计已加载步骤");
+    if (foots.length) html += `<div class="tkm-pop-foot">${foots.map((line) => esc(line)).join("<br>")}</div>`;
+    return html;
   }
 
   function detailPanelContent(key, view) {
@@ -1893,71 +2039,9 @@ function createBar(ctx, container, getSettings) {
       if (q.stale) html += `<div class="tkm-pop-foot">额度数据超过 10 分钟未刷新，正在显示最近缓存快照；恢复更新后自动替换。</div>`;
       return { html };
     }
-    if (key === "tokens") {
-      if (!view.tokens || !view.tokens.detail) return null;
-      const d = view.tokens.detail;
-      let html = headHtml("本会话 Token 用量", `共 ${d.steps} 步`);
-      html += `<div class="tkm-pop-hero"><span class="tkm-pop-big">${esc(compact(d.total))}</span><span class="tkm-pop-side">${d.hitPct !== null ? "缓存命中率 " + d.hitPct.toFixed(1) + "%" : ""}</span></div>`;
-      if (d.hitPct !== null) html += trackHtml(d.hitPct / 100, barColor("tkm-ok"));
-      const fmtInt = (v) => esc(Math.round(v).toLocaleString("zh-CN"));
-      html += `<div class="tkm-pop-rows">`
-        + rowHtml("输入（未命中缓存）", fmtInt(d.inputOther))
-        + rowHtml("缓存读取", fmtInt(d.cacheRead))
-        + rowHtml("缓存写入", fmtInt(d.cacheCreation))
-        + rowHtml("输出", fmtInt(d.output))
-        + `</div>`;
-      const foots = [];
-      if (d.subCount > 0) foots.push(`含子代理 ${d.subCount} 步`);
-      if (d.truncated) foots.push("已达翻页上限，仅统计已加载步骤");
-      if (foots.length) html += `<div class="tkm-pop-foot">${esc(foots.join("，"))}</div>`;
-      return { html };
-    }
-    if (key === "cost") {
-      const c = view.cost;
-      if (!c) return null;
-      let html = headHtml("本会话费用明细", `${c.pricedSteps} 次已计价`, "tkm-warn");
-      const altCurrency = c.displayCurrency === "USD" ? "≈¥" + c.fmtNum(c.totalCny) : "≈$" + c.fmtNum(c.totalUsd);
-      html += `<div class="tkm-pop-hero"><span class="tkm-pop-big">${esc(c.fmtMoney(c.totalCny))}</span><span class="tkm-pop-side">${esc(altCurrency)} · 1 USD = ${esc(c.fx)} CNY</span></div>`;
-      if (c.unpricedSteps > 0) html += `<div class="tkm-pop-sub tkm-warn">另有 ${c.unpricedSteps} 次调用未计价，未计入上方金额</div>`;
-      const modelsHtml = [];
-      for (const item of c.models.slice(0, 8)) {
-        const share = c.totalCny > 0 && item.cny > 0 ? Math.max(2, (item.cny / c.totalCny) * 100) : 0;
-        const metaParts = [`${item.calls} 次`];
-        if (item.unpriced > 0 && item.unpriced < item.calls) metaParts.push(`${item.unpriced} 次未计价`);
-        let costHtml;
-        if (item.unpriced === item.calls) {
-          costHtml = `<span class="tkm-pop-label">${esc(item.note ? "未公开定价" : "未计价")}</span>`;
-        } else {
-          costHtml = `<span class="tkm-pop-mcost">${esc(c.fmtMoney(item.cny))}</span>`;
-        }
-        modelsHtml.push(
-          `<div class="tkm-pop-mrow"><div class="tkm-pop-mtop"><span style="display:flex;align-items:baseline;gap:6px;min-width:0"><span class="tkm-pop-mname">${esc(item.label)}</span><span class="tkm-pop-mmeta" style="margin-left:0">${esc(metaParts.join(" · "))}</span></span>${costHtml}</div>`
-          + (share > 0 ? `<div class="tkm-pop-mbar"><div class="tkm-pop-mfill" style="width:${share.toFixed(1)}%"></div></div>` : "")
-          + `</div>`,
-        );
-      }
-      if (modelsHtml.length) html += `<div class="tkm-pop-divider"></div><div class="tkm-pop-sec">按模型拆分</div>` + modelsHtml.join("");
-      if (c.restCount > 0) html += `<div class="tkm-pop-rows">${rowHtml(`其余 ${c.restCount} 个模型`, esc(c.fmtMoney(c.restCny)))}</div>`;
-      const foots = [];
-      if (c.manualSteps > 0 || c.providerSteps > 0) foots.push(`手动规则 ${c.manualSteps} 次 · 供应商专属价 ${c.providerSteps} 次`);
-      foots.push(`内置价格库更新于 ${c.updatedLabel}`);
-      foots.push("内部统一按人民币单价计算，不使用 Magpie 金额");
-      html += `<div class="tkm-pop-foot">${foots.map((line) => esc(line)).join("<br>")}</div>`;
-      return { html, wide: true };
-    }
-    if (key === "tps") {
-      const t = view.tps;
-      if (!t) return null;
-      const tag = t.busy ? "生成中" : t.stale ? "最近测速" : "空闲";
-      const tagClass = t.busy ? "tkm-ok" : "";
-      let html = headHtml("生成速度", tag, tagClass);
-      html += `<div class="tkm-pop-hero"><span class="tkm-pop-big tkm-ok">${esc(t.rateText || t.text)}</span><span class="tkm-pop-side">tok/s</span></div>`;
-      html += `<div class="tkm-pop-rows">`
-        + rowHtml("有效测速样本", `${t.samples || 0} 次`)
-        + (t.subRateText ? rowHtml("子代理速度中位数", `${esc(t.subRateText)} tok/s（${t.subSamples} 次）`) : "")
-        + `</div>`;
-      if (t.stale) html += `<div class="tkm-pop-foot">最近 3 分钟无新测速样本，显示最近一次测速结果，生成后自动刷新。</div>`;
-      return { html };
+    if (key === "tokens" || key === "cost" || key === "tps") {
+      const built = dualUsagePanelHtml(view);
+      return { html: built, dual: true };
     }
     if (key === "background") {
       if (!view.background.text) return null;
@@ -2045,6 +2129,7 @@ function createBar(ctx, container, getSettings) {
       return;
     }
     panel.classList.toggle("tkm-pop-wide", Boolean(built.wide));
+    panel.classList.toggle("tkm-pop-dual", Boolean(built.dual));
     if (panelBody.__lastHtml !== built.html) {
       panelBody.innerHTML = built.html;
       panelBody.__lastHtml = built.html;
