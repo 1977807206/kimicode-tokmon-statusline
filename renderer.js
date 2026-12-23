@@ -597,6 +597,16 @@ html.tkm-raised .composer{padding-bottom:calc(12px + var(--tkm-bar-h,${BAR_HEIGH
 .tkm-dual-tokbig{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--color-text,#222)}
 .tkm-dual-empty{font-size:11px;color:var(--color-text-muted,#888);padding:8px 0;text-align:center}
 
+.tkm-pop-quota{width:612px}
+.tkm-quota-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.tkm-quota-cols .tkm-pop-val{white-space:nowrap;font-size:11px}
+.tkm-quota-cols .tkm-pop-label{font-size:11px}
+.tkm-quota-pace-box{margin-top:4px}
+.tkm-quota-pace-hero{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px}
+.tkm-quota-pace-val{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.tkm-quota-pace-note{font-size:10.5px;color:var(--color-text-muted,#888);line-height:1.4}
+
+
 .tkm-busy .tkm-tps-val{animation:tkm-pulse 1s ease-in-out infinite}
 @keyframes tkm-pulse{0%,100%{opacity:1}50%{opacity:.45}}
 `;
@@ -692,11 +702,11 @@ function computeQuotaPace(ratio, resetAt, windowMs, now = Date.now()) {
   if (remainingMs <= 0 || remainingMs >= windowMs) return null;
   const elapsedFraction = (windowMs - remainingMs) / windowMs;
   if (elapsedFraction <= 0) return null;
+  if (elapsedFraction < 0.1 || ratio < 0.03) return { kind: "collecting", projected: null, elapsedFraction };
   const projected = ratio / elapsedFraction;
-  if (ratio < 0.1) return { kind: "normal", projected };
-  if (projected > 1) return { kind: "critical", projected };
-  if (projected >= 0.9) return { kind: "warning", projected };
-  return { kind: "normal", projected };
+  if (projected > 1) return { kind: "critical", projected, elapsedFraction };
+  if (projected >= 0.9) return { kind: "warning", projected, elapsedFraction };
+  return { kind: "normal", projected, elapsedFraction };
 }
 
 function shortWorkdir(cwd) {
@@ -1561,7 +1571,9 @@ function createBar(ctx, container, getSettings) {
     const resetText = entry.resetAt ? `↺ ${formatCountdown(entry.resetAt)}` : "";
     const resetTitle = entry.resetAt ? `重置时间：${formatLocalTime(entry.resetAt)}` : "";
     const paceTitle = pace
-      ? `；按当前速度预计重置时用到 ${Math.round(pace.projected * 100)}%（${pace.kind === "critical" ? "将提前耗尽" : pace.kind === "warning" ? "消耗偏快" : "节奏正常"}）`
+      ? (pace.kind === "collecting"
+        ? "；窗口初期数据积累中，暂不做节奏预测"
+        : `；按当前速度预计重置时用到 ${Math.round(pace.projected * 100)}%（${pace.kind === "critical" ? "将提前耗尽" : pace.kind === "warning" ? "消耗偏快" : "节奏正常"}）`)
       : "";
     const title = `${slotKey === "five" ? "5 小时" : slotKey === "week" ? "每周" : "月度"}额度：已用 ${(ratio * 100).toFixed(1)}%` +
       (full ? "（额度已用满）" : "") +
@@ -1891,6 +1903,68 @@ function createBar(ctx, container, getSettings) {
     return `<div class="tkm-pop-track"><div class="tkm-pop-fill" style="width:${width.toFixed(1)}%;background:${color}"></div></div>`;
   }
 
+  function quotaOverviewPanelHtml(view) {
+    const slots = [
+      { key: "five", title: "5 小时额度" },
+      { key: "week", title: "每周额度" },
+      { key: "month", title: "月度额度" },
+    ];
+    const anyCritical = slots.some((s) => view.quota[s.key] && view.quota[s.key].pace && view.quota[s.key].pace.kind === "critical");
+    const anyWarn = slots.some((s) => view.quota[s.key] && view.quota[s.key].pace && view.quota[s.key].pace.kind === "warning");
+    const topTag = anyCritical
+      ? `<span class="tkm-pop-tag tkm-danger">有窗口将提前耗尽</span>`
+      : anyWarn
+        ? `<span class="tkm-pop-tag tkm-warn">有窗口消耗偏快</span>`
+        : `<span class="tkm-pop-tag tkm-ok">实时</span>`;
+
+    const colHtml = (slotKey, title) => {
+      const q = view.quota[slotKey];
+      if (!q) {
+        return `<div class="tkm-dual-col"><div class="tkm-dual-col-head"><span class="tkm-dual-col-title">${esc(title)}</span></div><div class="tkm-dual-empty">暂无额度数据</div></div>`;
+      }
+      const tagText = q.stale ? "缓存" : q.full ? "已用满" : "实时";
+      const tagCls = q.stale ? "" : q.full ? "tkm-danger" : "tkm-ok";
+      const colorClass = levelTextClass(q.level);
+      const countdown = q.resetAt ? formatCountdown(q.resetAt) : "";
+      const resetLocal = q.resetAt ? formatLocalTime(q.resetAt) : "";
+      let html = `<div class="tkm-dual-col"><div class="tkm-dual-col-head"><span class="tkm-dual-col-title">${esc(title)}</span><span class="tkm-pop-tag ${tagCls}">${tagText}</span></div>`;
+      html += `<div class="tkm-pop-hero"><span class="tkm-pop-big ${colorClass}">${esc(pctText(q.ratio))}</span><span class="tkm-pop-side">${countdown ? "↺ " + esc(countdown) : ""}</span></div>`;
+      html += trackHtml(q.ratio, barColor(q.level));
+      html += `<div class="tkm-pop-rows">`
+        + rowHtml("剩余可用", esc(pctText(1 - q.ratio)))
+        + (countdown ? rowHtml("距重置", esc(countdown)) : "")
+        + (resetLocal ? rowHtml("重置时间", esc(resetLocal)) : "")
+        + `</div>`;
+
+      html += `<div class="tkm-dual-subhead"><span class="tkm-dual-subtitle">节奏预测</span></div>`;
+      if (slotKey === "month") {
+        html += `<div class="tkm-quota-pace-note">按月固定周期结算，不做线性外推</div>`;
+      } else if (!q.pace) {
+        html += `<div class="tkm-quota-pace-note">未开启节奏预测，可在设置中开启</div>`;
+      } else if (q.pace.kind === "collecting") {
+        html += `<div class="tkm-quota-pace-note" style="color:var(--color-text-secondary,#5c6370);font-weight:600">窗口初期，数据积累中</div>`;
+        html += `<div class="tkm-quota-pace-note" style="margin-top:2px">${q.pace.elapsedFraction < 0.1 ? "窗口时间进度满 10% 后开启预测" : "当前用量低于 3%，样本少暂不外推"}</div>`;
+      } else {
+        const isCrit = q.pace.kind === "critical";
+        const isWarn = q.pace.kind === "warning";
+        const label = isCrit ? "将提前耗尽" : isWarn ? "消耗偏快" : "节奏正常";
+        const tagClass = isCrit ? "tkm-danger" : isWarn ? "tkm-warn" : "tkm-ok";
+        const numCls = isCrit ? "tkm-danger" : isWarn ? "tkm-warn" : "";
+        const projPct = Math.round(q.pace.projected * 100) + "%";
+        html += `<div class="tkm-quota-pace-hero"><span class="tkm-quota-pace-val ${numCls}">预计用到 ${esc(projPct)}</span><span class="tkm-pop-tag ${tagClass}">${label}</span></div>`;
+        html += `<div class="tkm-quota-pace-note">已过时间 ${(q.pace.elapsedFraction * 100).toFixed(1)}%，已用 ${pctText(q.ratio)}</div>`;
+      }
+      return html + `</div>`;
+    };
+
+    let html = `<div class="tkm-pop-head"><span class="tkm-pop-title">官方额度</span>${topTag}</div>`;
+    html += `<div class="tkm-quota-cols">`
+      + slots.map((s) => colHtml(s.key, s.title)).join("")
+      + `</div>`;
+    html += `<div class="tkm-pop-foot">「预计用到」指按当前平均速度（已用比例 ÷ 窗口已过时间比例）线性外推至重置时的用量估算，仅作节奏参考，非实际扣费或硬上限；窗口前 10% 或用量低于 3% 时不外推。</div>`;
+    return html;
+  }
+
   function dualUsagePanelHtml(view) {
     if (!view.agentSplit) {
       return headHtml("用量 · 费用 · 速度", "加载中") + `<div class="tkm-dual-empty">正在加载本会话调用明细…</div>`;
@@ -2014,30 +2088,7 @@ function createBar(ctx, container, getSettings) {
       return { html };
     }
     if (key === "quota-five" || key === "quota-week" || key === "quota-month") {
-      const slotKey = key === "quota-five" ? "five" : key === "quota-week" ? "week" : "month";
-      const q = view.quota[slotKey];
-      if (!q) return null;
-      const title = slotKey === "five" ? "5 小时额度" : slotKey === "week" ? "每周额度" : "月度额度";
-      const tagClass = q.stale ? "" : q.full ? "tkm-danger" : q.pace && q.pace.kind !== "normal" ? "tkm-warn" : "tkm-ok";
-      const tagText = q.stale ? "缓存快照" : q.full ? "已用满" : q.pace && q.pace.kind === "critical" ? "将提前耗尽" : q.pace && q.pace.kind === "warning" ? "消耗偏快" : "实时";
-      const colorClass = levelTextClass(q.level);
-      const resetLocal = q.resetAt ? formatLocalTime(q.resetAt) : "";
-      const countdown = q.resetAt ? formatCountdown(q.resetAt) : "";
-      let html = headHtml(title, tagText, tagClass);
-      html += `<div class="tkm-pop-hero"><span class="tkm-pop-big ${colorClass}">${esc(pctText(q.ratio))}</span><span class="tkm-pop-side">${countdown ? "↺ " + esc(countdown) : ""}</span></div>`;
-      html += trackHtml(q.ratio, barColor(q.level));
-      html += `<div class="tkm-pop-rows">`
-        + rowHtml("已用", pctText(q.ratio))
-        + rowHtml("剩余可用", pctText(1 - q.ratio))
-        + (resetLocal ? rowHtml("重置时间", esc(resetLocal)) : "")
-        + `</div>`;
-      if (q.pace) {
-        const paceClass = q.pace.kind === "critical" ? "tkm-danger" : q.pace.kind === "warning" ? "tkm-warn" : "tkm-ok";
-        const paceLabel = q.pace.kind === "critical" ? "将提前耗尽" : q.pace.kind === "warning" ? "消耗偏快" : "节奏正常";
-        html += `<div class="tkm-pop-divider"></div><div class="tkm-pop-rows">${rowHtml("节奏预测", `<span class="${paceClass}">预计用到 ${esc(Math.round(q.pace.projected * 100))}% · ${paceLabel}</span>`)}</div>`;
-      }
-      if (q.stale) html += `<div class="tkm-pop-foot">额度数据超过 10 分钟未刷新，正在显示最近缓存快照；恢复更新后自动替换。</div>`;
-      return { html };
+      return { html: quotaOverviewPanelHtml(view), quotaWide: true };
     }
     if (key === "tokens" || key === "cost" || key === "tps") {
       const built = dualUsagePanelHtml(view);
@@ -2130,6 +2181,7 @@ function createBar(ctx, container, getSettings) {
     }
     panel.classList.toggle("tkm-pop-wide", Boolean(built.wide));
     panel.classList.toggle("tkm-pop-dual", Boolean(built.dual));
+    panel.classList.toggle("tkm-pop-quota", Boolean(built.quotaWide));
     if (panelBody.__lastHtml !== built.html) {
       panelBody.innerHTML = built.html;
       panelBody.__lastHtml = built.html;
