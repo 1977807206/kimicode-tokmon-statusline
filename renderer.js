@@ -739,14 +739,14 @@ function hasAnyQuota(quota) {
 function createBar(ctx, container, getSettings) {
   const doc = container.ownerDocument || document;
   try {
-    const previous = globalThis[SINGLETON];
-    if (typeof previous === "function" && previous !== cleanupRef.value) previous();
-    // 清理重装/更新后可能遗留的旧状态条节点
     for (const stale of Array.from(doc.querySelectorAll(".tkm-bar"))) {
+      if (stale.parentElement === container) continue;
       const holder = stale.closest && stale.closest(".ekdp-slot-floating");
-      if (holder && holder.parentElement !== container) holder.remove();
-      else if (stale.parentElement !== container) stale.remove();
+      if (holder && holder !== container && holder.parentElement !== container) holder.remove();
+      else stale.remove();
     }
+    const previous = globalThis[SINGLETON];
+    if (typeof previous === "function") previous();
   } catch { /* ignore */ }
   const style = doc.createElement("style");
   style.textContent = CSS;
@@ -891,7 +891,6 @@ function createBar(ctx, container, getSettings) {
   } catch { /* ignore */ }
 
   /* ── 状态 ─────────────────────────────────────────────── */
-  const cleanupRef = { value: null };
   let alive = true;
   let settings = normalizeSettings(getSettings());
   let priceConfig = TokmonPriceCore.normalizePriceConfig(null, null);
@@ -911,7 +910,7 @@ function createBar(ctx, container, getSettings) {
   let magpieHistoryRows = [];
   let magpieIndexCache = { rows: null, map: new Map() };
   let magpieHistoryTimer = null;
-  let summarySeeded = false;
+  let summaryBusy = false;
   let logs = new Map();
   const aborters = new Set();
 
@@ -1144,9 +1143,9 @@ function createBar(ctx, container, getSettings) {
       .finally(() => { turnsBusy = false; });
   }
 
-  function seedSummaryQuota() {
-    if (summarySeeded || !alive) return;
-    summarySeeded = true;
+  function refreshSummaryQuota() {
+    if (!alive || summaryBusy) return;
+    summaryBusy = true;
     request("cache.summary", undefined, 8000)
       .then((summary) => {
         if (!alive || !summary) return;
@@ -1156,11 +1155,14 @@ function createBar(ctx, container, getSettings) {
           render();
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => { summaryBusy = false; });
   }
 
   function refreshQuota(force) {
-    if (!alive || quotaBusy) return;
+    if (!alive) return;
+    refreshSummaryQuota();
+    if (quotaBusy) return;
     if (!force && quotaNextAllowedAt && Date.now() < quotaNextAllowedAt) return;
     quotaBusy = true;
     request("quota.balances", { refresh: true }, QUOTA_TIMEOUT_MS)
@@ -1173,12 +1175,18 @@ function createBar(ctx, container, getSettings) {
           return;
         }
         const parsed = parseBalanceQuota(data);
+        if (!parsed.observedAt) parsed.observedAt = Date.now();
+        const prevObserved = state.balanceQuota && state.balanceQuota.observedAt || 0;
+        const newer = !prevObserved || parsed.observedAt >= prevObserved;
         const base = data && data.magpie && typeof data.magpie.baseUrl === "string" ? data.magpie.baseUrl.trim() : "";
         if (base && base !== state.magpieBaseUrl) state.magpieBaseUrl = base;
-        if (hasAnyQuota(parsed)) {
+        if (hasAnyQuota(parsed) && newer) {
           quotaFailures = 0;
           quotaNextAllowedAt = 0;
           state.balanceQuota = parsed;
+          clearError("quota.balances");
+          render();
+        } else if (hasAnyQuota(parsed)) {
           clearError("quota.balances");
           render();
         } else {
@@ -1405,9 +1413,11 @@ function createBar(ctx, container, getSettings) {
   function buildQuotaView(slotKey) {
     const fromBalance = state.balanceQuota && state.balanceQuota[slotKey];
     const fromSummary = state.summaryQuota && state.summaryQuota[slotKey];
-    const entry = fromBalance || fromSummary;
+    const balanceStale = Boolean(fromBalance && state.balanceQuota.observedAt && Date.now() - state.balanceQuota.observedAt > QUOTA_STALE_MS);
+    const preferSummary = !fromBalance || (balanceStale && Boolean(fromSummary));
+    const entry = (preferSummary ? fromSummary : fromBalance) || fromBalance || fromSummary;
     if (!entry) return null;
-    const stale = Boolean(fromBalance && state.balanceQuota.observedAt && Date.now() - state.balanceQuota.observedAt > QUOTA_STALE_MS);
+    const stale = Boolean(!preferSummary && fromBalance && balanceStale);
     const ratio = clamp01(entry.ratio);
     const windowMs = slotKey === "five" ? 5 * 60 * 60_000 : slotKey === "week" ? 7 * 24 * 60 * 60_000 : 0;
     const pace = settings.quotaPace ? computeQuotaPace(entry.ratio, entry.resetAt, windowMs) : null;
@@ -1417,7 +1427,7 @@ function createBar(ctx, container, getSettings) {
       : (pace && pace.kind === "warning" && staticLevel !== "tkm-danger") ? "tkm-warn" : staticLevel;
     const paceAlert = Boolean(pace && (pace.kind === "warning" || pace.kind === "critical"));
     const full = entry.ratio >= 1;
-    const percent = (full ? "⚠ " : "") + (ratio * 100).toFixed(1) + "%" + (paceAlert ? " ▲" : "") + (stale ? "~" : "");
+    const percent = (full ? "⚠ " : "") + (ratio * 100).toFixed(1) + "%" + (paceAlert ? " ▲" : "");
     const resetText = entry.resetAt ? `↺ ${formatCountdown(entry.resetAt)}` : "";
     const resetTitle = entry.resetAt ? `重置时间：${formatLocalTime(entry.resetAt)}` : "";
     const paceTitle = pace
@@ -1998,11 +2008,10 @@ function createBar(ctx, container, getSettings) {
   }
 
   state.sid = activeSessionId();
-  cleanupRef.value = cleanup;
   globalThis[SINGLETON] = cleanup;
   positionBar();
   render();
-  seedSummaryQuota();
+  refreshSummaryQuota();
   refreshQuota();
   refreshMagpie();
   refreshMagpieHistory();

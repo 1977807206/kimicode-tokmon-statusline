@@ -1,7 +1,7 @@
 {
   "id": "local.tokmon-statusline",
   "name": "Tokmon 状态栏",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "apiVersion": 2,
   "minCoreVersion": "0.2.24",
   "description": "移植自 kimi-quota-statusline：在 Kimi Code Desktop 对话输入框下方显示官方额度、本会话 token / TPS、模型上下文与权限状态；费用统一按内置人民币单价表估算（自动归并模型别名、区分供应商、支持手动定价），各项内容可在设置里单独开关。",
