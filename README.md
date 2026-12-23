@@ -2,7 +2,7 @@
 
 在 Kimi Code Desktop 输入框下方显示一条细状态栏：官方额度、本会话 token 与缓存命中率、实时 TPS、费用、上下文占用、权限模式、模型、工作区、Git 分支和后台任务。
 
-![状态栏预览](docs/preview.png)
+![功能卡片预览](docs/preview.png)
 
 ## 安装
 
