@@ -553,6 +553,21 @@ html.tkm-raised .composer{padding-bottom:calc(12px + var(--tkm-slot-h,18px))!imp
 .tkm-pop-title{font-size:12.5px;font-weight:700;color:var(--color-text,#222)}
 .tkm-pop-head-tags{display:flex;align-items:center;gap:6px}
 .tkm-pop-plan{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;color:light-dark(#6d4bd8,#b9a6ff);background:color-mix(in srgb,#6d4bd8 13%,transparent);letter-spacing:.02em;white-space:nowrap}
+.tkm-rc-box{margin-top:10px;padding:8px 10px;border-radius:9px;background:color-mix(in srgb,var(--color-text-muted,#888) 7%,transparent);border:1px solid color-mix(in srgb,var(--color-line,rgba(128,128,128,.2)) 55%,transparent)}
+.tkm-rc-empty{padding:6px 10px}
+.tkm-rc-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tkm-rc-title{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--color-text,#222)}
+.tkm-rc-title svg{width:15px;height:15px;color:var(--color-warning,#c58a1f);flex-shrink:0}
+.tkm-rc-muted{font-size:11px;color:var(--color-text-muted,#888)}
+.tkm-rc-count{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;color:var(--color-warning,#b7791f);background:color-mix(in srgb,var(--color-warning,#d99a2b) 15%,transparent);white-space:nowrap}
+.tkm-rc-list{margin-top:7px;display:flex;flex-direction:column;gap:5px}
+.tkm-rc-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:7px;background:color-mix(in srgb,var(--color-surface,#ffffff) 75%,transparent);border:1px solid color-mix(in srgb,var(--color-line,rgba(128,128,128,.18)) 60%,transparent)}
+.tkm-rc-name{font-size:11.5px;font-weight:600;color:var(--color-text,#222);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tkm-rc-meta{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.tkm-rc-scope{font-size:9.5px;font-weight:700;padding:1px 5px;border-radius:4px;background:color-mix(in srgb,#4FA8FF 13%,transparent);color:#2f7fe0}
+.tkm-rc-scope-m{color:var(--color-warning,#b7791f);background:color-mix(in srgb,#d99a2b 14%,transparent)}
+.tkm-rc-exp{font-size:10.5px;color:var(--color-text-muted,#888);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tkm-rc-hist{margin-top:6px;font-size:10px;color:var(--color-text-muted,#888);text-align:right}
 .tkm-pop-tag{font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--color-text-muted,#888) 15%,transparent);color:var(--color-text-secondary,#5c6370);white-space:nowrap}
 .tkm-pop-tag.tkm-ok{color:var(--color-success,#2f9e6a);background:color-mix(in srgb,var(--color-success,#2f9e6a) 14%,transparent)}
 .tkm-pop-tag.tkm-warn{color:var(--color-warning,#b7791f);background:color-mix(in srgb,var(--color-warning,#b7791f) 14%,transparent)}
@@ -1043,6 +1058,7 @@ function createBar(ctx, container, getSettings) {
     turnsComplete: false,
     turnsTruncated: false,
     turnsFetchedAt: 0,
+    resetCards: null,
     balanceQuota: { five: null, week: null, month: null, monthCode: null, observedAt: 0 },
     summaryQuota: { five: null, week: null, month: null, monthCode: null },
     branch: null,
@@ -1931,6 +1947,132 @@ function createBar(ctx, container, getSettings) {
     return `<div class="tkm-pop-track"><div class="tkm-pop-fill" style="width:${width.toFixed(1)}%;background:${color}"></div></div>`;
   }
 
+  const RC_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>';
+
+  function localServerOrigin() {
+    try {
+      const raw = sessionStorage.getItem("kimi-desktop-server-origin") || "";
+      if (!raw) return "";
+      const u = new URL(raw);
+      u.pathname = u.pathname.replace(/\/v1\/?$/, "").replace(/\/+$/, "");
+      u.search = "";
+      u.hash = "";
+      return u.toString().replace(/\/+$/, "");
+    } catch {
+      return "";
+    }
+  }
+
+  function cardTimeMs(value) {
+    if (typeof value === "number" && Number.isFinite(value) && value > 0) return value < 1e12 ? value * 1000 : value;
+    if (typeof value === "string" && value.trim()) {
+      const n = Number(value);
+      if (Number.isFinite(n) && n > 1e9) return n < 1e12 ? n * 1000 : n;
+      const t = Date.parse(value);
+      if (Number.isFinite(t)) return t;
+    }
+    return 0;
+  }
+
+  function resetCardScopeBadge(raw, name) {
+    const code = String((raw && (raw.reset_code || raw.resetCode)) || "").toLowerCase();
+    const label = (code || String(name || "")).toLowerCase();
+    if (code.includes("5h") || code.includes("five") || label.includes("5 小时") || label.includes("5h")) {
+      return `<span class="tkm-rc-scope">5h</span>`;
+    }
+    if (code.includes("7d") || code.includes("week") || label.includes("7d") || label.includes("周")) {
+      return `<span class="tkm-rc-scope tkm-rc-scope-m">周</span>`;
+    }
+    if (code.includes("month") || label.includes("月度")) {
+      return `<span class="tkm-rc-scope tkm-rc-scope-m">月度</span>`;
+    }
+    return "";
+  }
+
+  function resetCardExpireText(expiredAt) {
+    const ms = cardTimeMs(expiredAt);
+    if (!ms) return "长期有效";
+    const left = ms - Date.now();
+    if (left <= 0) return "已过期";
+    const dayMs = 86_400_000;
+    if (left >= dayMs) return `剩 ${Math.ceil(left / dayMs)} 天`;
+    const hourMs = 3_600_000;
+    if (left >= hourMs) return `剩 ${Math.ceil(left / hourMs)} 小时`;
+    return `剩 ${Math.max(1, Math.ceil(left / 60_000))} 分钟`;
+  }
+
+  function normalizeResetCard(c) {
+    return {
+      raw: c || {},
+      name: String((c && (c.card_name || c.cardName)) || "额度重置卡"),
+      status: String((c && c.status) || ""),
+      expiredAt: (c && (c.expired_at || c.expiredAt)) || "",
+    };
+  }
+
+  async function fetchResetCards() {
+    if (!alive || resetCardsBusy) return;
+    const origin = localServerOrigin();
+    if (!origin) return;
+    resetCardsBusy = true;
+    const controller = new AbortController();
+    aborters.add(controller);
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const res = await fetch(origin + "/api/v1/oauth/quota-reset-cards?page_size=50&language=zh-CN", {
+        method: "GET",
+        signal: controller.signal,
+        headers: {
+          "X-Kimi-Client-Id": "web_tokmon_plugin",
+          "X-Kimi-Client-Name": "kimi-code-desktop",
+          "X-Kimi-Client-Version": "1.8.0",
+          "X-Kimi-Client-Ui-Mode": "desktop",
+        },
+      });
+      if (!alive || !res || !res.ok) return;
+      const json = await res.json();
+      const d = (json && (json.data || json)) || {};
+      if (!d || (!Array.isArray(d.available_cards) && !Array.isArray(d.availableCards))) return;
+      const availRaw = Array.isArray(d.available_cards) ? d.available_cards : d.availableCards;
+      const histRaw = Array.isArray(d.history_cards) ? d.history_cards : (Array.isArray(d.historyCards) ? d.historyCards : []);
+      const hasMore = Boolean(d.next_page_token || d.nextPageToken);
+      state.resetCards = {
+        available: availRaw.map(normalizeResetCard),
+        historyCount: histRaw.length,
+        historyHasMore: hasMore,
+        fetchedAt: Date.now(),
+      };
+      if (activeDetail && activeDetail.startsWith("quota-")) refreshDetailPanel(lastView);
+    } catch {
+      // keep last good snapshot on transient failure
+    } finally {
+      clearTimeout(timer);
+      aborters.delete(controller);
+      resetCardsBusy = false;
+    }
+  }
+
+  function resetCardsSectionHtml() {
+    const rc = state.resetCards;
+    const titleHtml = `<span class="tkm-rc-title">${RC_ICON_SVG}额度重置卡</span>`;
+    if (!rc) {
+      return `<div class="tkm-rc-box tkm-rc-empty"><div class="tkm-rc-head">${titleHtml}<span class="tkm-rc-muted">加载中…</span></div></div>`;
+    }
+    if (!rc.available.length) {
+      const right = rc.historyCount > 0
+        ? `暂无可用 · 历史已用 ${rc.historyCount}${rc.historyHasMore ? "+" : ""} 张`
+        : "暂无可用";
+      return `<div class="tkm-rc-box tkm-rc-empty"><div class="tkm-rc-head">${titleHtml}<span class="tkm-rc-muted">${esc(right)}</span></div></div>`;
+    }
+    const items = rc.available.map((item) => {
+      const scope = resetCardScopeBadge(item.raw, item.name);
+      const exp = resetCardExpireText(item.expiredAt);
+      return `<div class="tkm-rc-item"><span class="tkm-rc-name">${esc(item.name)}</span><span class="tkm-rc-meta">${scope}<span class="tkm-rc-exp">${esc(exp)}</span></span></div>`;
+    }).join("");
+    const histHtml = rc.historyCount > 0 ? `<div class="tkm-rc-hist">历史已使用 ${rc.historyCount}${rc.historyHasMore ? "+" : ""} 张</div>` : "";
+    return `<div class="tkm-rc-box"><div class="tkm-rc-head">${titleHtml}<span class="tkm-rc-count">${rc.available.length} 张可用</span></div><div class="tkm-rc-list">${items}</div>${histHtml}</div>`;
+  }
+
   function quotaOverviewPanelHtml(view) {
     const slots = [
       { key: "five", title: "5 小时额度" },
@@ -1991,6 +2133,7 @@ function createBar(ctx, container, getSettings) {
     html += `<div class="tkm-quota-cols">`
       + slots.map((s) => colHtml(s.key, s.title)).join("")
       + `</div>`;
+    html += resetCardsSectionHtml();
     html += `<div class="tkm-pop-foot">「预计用到」指按当前平均速度（已用比例 ÷ 窗口已过时间比例）线性外推至重置时的用量估算，仅作节奏参考，非实际扣费或硬上限；窗口前 10% 或用量低于 3% 时不外推。</div>`;
     const widthPx = slots.length <= 1 ? 290 : slots.length === 2 ? 424 : 612;
     return { html, widthPx };
@@ -2229,6 +2372,7 @@ function createBar(ctx, container, getSettings) {
     }
     closeDetail();
     activeDetail = key;
+    if (key.startsWith("quota-") && (!state.resetCards || Date.now() - state.resetCards.fetchedAt > 30_000)) fetchResetCards();
     const target = detailTargets[key];
     if (target) target.setAttribute("data-tkm-open", "1");
     if (!panel.parentElement) (doc.body || doc.documentElement).appendChild(panel);
@@ -2484,6 +2628,8 @@ function createBar(ctx, container, getSettings) {
   let tickTimer = null;
   let quotaTimer = null;
   let magpieTimer = null;
+  let resetCardsTimer = null;
+  let resetCardsBusy = false;
   let resizeTimer = null;
 
   function onResize() {
@@ -2546,6 +2692,7 @@ function createBar(ctx, container, getSettings) {
     clearInterval(quotaTimer);
     clearInterval(magpieTimer);
     clearInterval(magpieHistoryTimer);
+    clearInterval(resetCardsTimer);
     clearTimeout(resizeTimer);
     if (slotShrinkTimer) clearTimeout(slotShrinkTimer);
     try { doc.documentElement && doc.documentElement.style.removeProperty("--tkm-slot-h"); } catch { /* ignore */ }
@@ -2598,6 +2745,8 @@ function createBar(ctx, container, getSettings) {
   quotaTimer = setInterval(refreshQuota, QUOTA_REFRESH_MS);
   magpieTimer = setInterval(refreshMagpie, MAGPIE_REFRESH_MS);
   magpieHistoryTimer = setInterval(refreshMagpieHistory, 600_000);
+  resetCardsTimer = setInterval(fetchResetCards, 300_000);
+  setTimeout(fetchResetCards, 2500);
 
 
 
