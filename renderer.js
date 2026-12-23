@@ -542,6 +542,41 @@ html.tkm-raised .composer{padding-bottom:calc(12px + var(--tkm-bar-h,${BAR_HEIGH
 .tkm-badge-plan{color:var(--color-text,#333);background:color-mix(in srgb,var(--color-text-muted,#888) 20%,transparent)}
 .tkm-badge-swarm{color:#fff;background:#4FA8FF}
 .tkm-badge-tower{color:#fff;background:#8b5cf6}
+
+[data-tkm-key]{cursor:pointer;border-radius:5px;padding:1px 3px;margin:-1px -3px}
+[data-tkm-key]:hover{background:color-mix(in srgb,var(--color-text-muted,#888) 14%,transparent)}
+[data-tkm-key][data-tkm-open="1"]{background:color-mix(in srgb,var(--color-text-muted,#888) 22%,transparent)}
+.tkm-pop{position:fixed;box-sizing:border-box;width:296px;max-width:calc(100vw - 24px);padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--color-surface,#ffffff) 95%,transparent);border:1px solid color-mix(in srgb,var(--color-line,rgba(128,128,128,.28)) 80%,transparent);box-shadow:0 10px 32px rgba(0,0,0,.16),0 2px 8px rgba(0,0,0,.08);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);font:500 12px/1.45 var(--font-ui,"Segoe UI","Microsoft YaHei",system-ui,sans-serif);color:var(--color-text,#222);z-index:99999;user-select:none}
+.tkm-pop *{box-sizing:border-box}
+.tkm-pop-wide{width:352px}
+.tkm-pop-arrow{position:absolute;width:10px;height:10px;background:color-mix(in srgb,var(--color-surface,#ffffff) 95%,transparent);border-right:1px solid color-mix(in srgb,var(--color-line,rgba(128,128,128,.28)) 80%,transparent);border-bottom:1px solid color-mix(in srgb,var(--color-line,rgba(128,128,128,.28)) 80%,transparent);transform:rotate(45deg)}
+.tkm-pop-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.tkm-pop-title{font-size:12.5px;font-weight:700;color:var(--color-text,#222)}
+.tkm-pop-tag{font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--color-text-muted,#888) 15%,transparent);color:var(--color-text-secondary,#5c6370);white-space:nowrap}
+.tkm-pop-tag.tkm-ok{color:var(--color-success,#2f9e6a);background:color-mix(in srgb,var(--color-success,#2f9e6a) 14%,transparent)}
+.tkm-pop-tag.tkm-warn{color:var(--color-warning,#b7791f);background:color-mix(in srgb,var(--color-warning,#b7791f) 14%,transparent)}
+.tkm-pop-tag.tkm-danger{color:var(--color-danger,#c64b52);background:color-mix(in srgb,var(--color-danger,#c64b52) 14%,transparent)}
+.tkm-pop-hero{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:6px}
+.tkm-pop-big{font-size:22px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;color:var(--color-text,#222)}
+.tkm-pop-side{font-size:11.5px;color:var(--color-text-secondary,#5c6370);font-variant-numeric:tabular-nums}
+.tkm-pop-track{height:5px;border-radius:999px;background:color-mix(in srgb,var(--color-text-muted,#888) 18%,transparent);overflow:hidden;margin:4px 0 8px}
+.tkm-pop-fill{height:100%;border-radius:999px;background:var(--color-success,#2f9e6a)}
+.tkm-pop-rows{display:flex;flex-direction:column;gap:4px}
+.tkm-pop-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.tkm-pop-label{color:var(--color-text-muted,var(--color-text-secondary,#7a8190));font-size:11.5px;flex-shrink:0}
+.tkm-pop-val{color:var(--color-text,#222);font-weight:600;font-variant-numeric:tabular-nums;text-align:right;word-break:break-word}
+.tkm-pop-divider{height:1px;background:color-mix(in srgb,var(--color-line,rgba(128,128,128,.25)) 70%,transparent);margin:9px 0}
+.tkm-pop-sec{margin-bottom:6px;font-size:11px;font-weight:700;color:var(--color-text-secondary,#5c6370)}
+.tkm-pop-mrow{margin-bottom:7px}
+.tkm-pop-mtop{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:3px}
+.tkm-pop-mname{font-weight:600;color:var(--color-text,#222);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-size:11.5px}
+.tkm-pop-mmeta{font-size:10.5px;color:var(--color-text-muted,#888);margin-left:5px;font-weight:500;flex-shrink:0}
+.tkm-pop-mcost{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;flex-shrink:0;font-size:11.5px}
+.tkm-pop-mbar{height:3px;border-radius:999px;background:color-mix(in srgb,var(--color-text-muted,#888) 14%,transparent);overflow:hidden}
+.tkm-pop-mfill{height:100%;border-radius:999px;background:var(--color-warning,#d99a2b)}
+.tkm-pop-foot{margin-top:8px;font-size:10.5px;line-height:1.5;color:var(--color-text-muted,var(--color-text-secondary,#7a8190))}
+.tkm-pop-text{user-select:text;font-size:11.5px;color:var(--color-text,#222);word-break:break-all;line-height:1.5}
+.tkm-pop-sub{font-size:11px;color:var(--color-text-secondary,#5c6370);margin-bottom:2px}
 .tkm-busy .tkm-tps-val{animation:tkm-pulse 1s ease-in-out infinite}
 @keyframes tkm-pulse{0%,100%{opacity:1}50%{opacity:.45}}
 `;
@@ -758,6 +793,16 @@ function createBar(ctx, container, getSettings) {
   bar.setAttribute("aria-label", "Tokmon 状态栏");
   container.appendChild(bar);
 
+  const panel = doc.createElement("div");
+  panel.className = "tkm-pop";
+  panel.style.display = "none";
+  panel.style.left = "0px";
+  panel.style.top = "0px";
+  const panelBody = doc.createElement("div");
+  const panelArrow = doc.createElement("div");
+  panelArrow.className = "tkm-pop-arrow";
+  panel.append(panelBody, panelArrow);
+
   function el(tag, className, text) {
     const node = doc.createElement(tag);
     if (className) node.className = className;
@@ -770,10 +815,6 @@ function createBar(ctx, container, getSettings) {
     if (node.textContent !== text) node.textContent = text;
   }
 
-  function setTitle(node, text) {
-    if (!node) return;
-    if (node.title !== text) node.title = text;
-  }
 
   function setDisplay(node, show) {
     if (!node) return;
@@ -857,6 +898,29 @@ function createBar(ctx, container, getSettings) {
   addUnit(locEl);
   addUnit(branchEl);
 
+  const detailTargets = {
+    perm: permEl,
+    model: modelEl,
+    context: ctxEl,
+    modes: modesEl,
+    "quota-five": quotaSlots.five.wrap,
+    "quota-week": quotaSlots.week.wrap,
+    "quota-month": quotaSlots.month.wrap,
+    tokens: tokensEl,
+    cost: costEl,
+    tps: tpsEl,
+    background: bgEl,
+    location: locEl,
+    branch: branchEl,
+  };
+  for (const [key, node] of Object.entries(detailTargets)) {
+    node.setAttribute("data-tkm-key", key);
+    node.addEventListener("click", (event) => {
+      event.stopPropagation();
+      toggleDetail(key);
+    });
+  }
+
   function applyUnits(flags) {
     let anyVisible = false;
     for (let i = 0; i < units.length; i += 1) {
@@ -877,6 +941,7 @@ function createBar(ctx, container, getSettings) {
         for (const [key, value] of Object.entries(theme.tokens)) {
           if (typeof value === "string" && value.startsWith("--")) {
             bar.style.setProperty(key, value);
+            panel.style.setProperty(key, value);
           }
         }
       }
@@ -912,6 +977,8 @@ function createBar(ctx, container, getSettings) {
   let magpieHistoryTimer = null;
   let summaryBusy = false;
   let logs = new Map();
+  let activeDetail = null;
+  let lastView = null;
   const aborters = new Set();
 
   const state = {
@@ -1406,7 +1473,25 @@ function createBar(ctx, container, getSettings) {
     if (manualSteps > 0 || providerSteps > 0) lines.push("已应用手动规则 " + manualSteps + " 次、供应商专属价 " + providerSteps + " 次");
     if (subCount > 0) lines.push("已计入子代理调用（本会话子代理步数 " + subCount + "）");
     lines.push("内部统一按人民币（CNY / 百万 token）计算，不使用 Magpie 金额；可在 设置 → 插件 → KimiCode+ → Tokmon 状态栏 → 设置 中调整单价与汇率");
-    return { text, title: lines.join("\n") };
+    return {
+      text,
+      title: lines.join("\n"),
+      totalCny,
+      totalUsd,
+      fx,
+      displayCurrency: config.displayCurrency,
+      pricedSteps,
+      unpricedSteps,
+      manualSteps,
+      providerSteps,
+      subCount,
+      updatedLabel,
+      models,
+      restCount: Math.max(0, models.length - 8),
+      restCny: models.slice(8).reduce((sum, m) => sum + m.cny, 0),
+      fmtNum,
+      fmtMoney,
+    };
   }
 
   /* ── 视图模型 ─────────────────────────────────────────── */
@@ -1437,7 +1522,7 @@ function createBar(ctx, container, getSettings) {
       (full ? "（额度已用满）" : "") +
       (resetTitle ? `，${resetTitle}` : "") + paceTitle +
       (stale ? "（数据超过 10 分钟未更新）" : "");
-    return { ratio, level, percent, resetText, resetTitle, title, stale, pace };
+    return { ratio, level, percent, resetText, resetTitle, title, stale, pace, full, resetAt: entry.resetAt || "" };
   }
 
   function computeModel() {
@@ -1448,7 +1533,7 @@ function createBar(ctx, container, getSettings) {
       ? list.find((item) => item && item.id === sid) || null
       : null;
 
-    const model = { text: "", title: "" };
+    const model = { text: "", title: "", raw: "", effort: "" };
     let modelRaw = (session && session.model) || "";
     let effort = "";
     let displayName = "";
@@ -1472,9 +1557,11 @@ function createBar(ctx, container, getSettings) {
       const short = displayName || String(modelRaw).split("/").filter(Boolean).pop() || modelRaw;
       model.text = effort ? `${short}·${effort}` : short;
       model.title = `模型：${modelRaw}${displayName ? `（${displayName}）` : ""}${effort ? ` · 思考强度：${effort}` : ""}`;
+      model.raw = modelRaw;
+      model.effort = effort;
     }
 
-    const context = { text: "", level: "", title: "" };
+    const context = { text: "", level: "", title: "", used: null, limit: null };
     try {
       const usage = session && session.usage;
       let used = num(usage && usage.contextTokens);
@@ -1493,8 +1580,11 @@ function createBar(ctx, container, getSettings) {
           : "tkm-ctx-green";
         context.text = `ctx ${compact(used)}/${compactLimit(limit)} ${(ratio * 100).toFixed(1)}%`;
         context.level = level;
+        context.used = used;
+        context.limit = limit;
         context.title = `上下文：已用 ${Math.round(used).toLocaleString("zh-CN")} / ${Math.round(limit).toLocaleString("zh-CN")} token（${(ratio * 100).toFixed(1)}%）`;
       } else if (used !== null && used > 0) {
+        context.used = used;
         context.text = `ctx ${compact(used)}`;
         context.title = `上下文：已用 ${Math.round(used).toLocaleString("zh-CN")} token`;
       }
@@ -1568,8 +1658,9 @@ function createBar(ctx, container, getSettings) {
 
     const cwd = (session && session.cwd) || "";
     const sessionTitle = session && typeof session.title === "string" ? session.title.trim() : "";
-    const location = { text: "", path: "", session: "", title: "" };
+    const location = { text: "", path: "", session: "", title: "", cwd: "" };
     if (cwd) {
+      location.cwd = cwd;
       const pathText = shortWorkdir(cwd);
       location.path = pathText;
       location.session = sessionTitle;
@@ -1616,6 +1707,7 @@ function createBar(ctx, container, getSettings) {
       sessionTokens = {
         text: `${compact(total)}`,
         title: `本会话累计（共 ${all.length} 步${subCount > 0 ? `，含子代理 ${subCount} 步` : ""}${state.turnsTruncated ? "，已达翻页上限，更早步骤未计入" : ""}）：输入 ${Math.round(inputOther).toLocaleString("zh-CN")} · 缓存读 ${Math.round(cacheRead).toLocaleString("zh-CN")} · 缓存写 ${Math.round(cacheCreation).toLocaleString("zh-CN")} · 输出 ${Math.round(output).toLocaleString("zh-CN")}${hitRateText}`,
+        detail: { inputOther, cacheRead, cacheCreation, output, total, hitPct, steps: all.length, subCount, truncated: Boolean(state.turnsTruncated) },
       };
       cost = computeCost(resolved, subCount);
       const hasSpeed = (step) => {
@@ -1657,6 +1749,10 @@ function createBar(ctx, container, getSettings) {
             : `最近一次生成速度 ${rateText} tok/s（最近 3 分钟无新测速样本，灰色显示；生成后自动刷新）`,
           busy: Boolean(session && session.busy) && fresh,
           stale: !fresh,
+          rateText,
+          subRateText: subRate !== null ? fmtRate(subRate) : "",
+          samples: validMain.length,
+          subSamples: validSub.length,
         };
       }
     }
@@ -1683,6 +1779,307 @@ function createBar(ctx, container, getSettings) {
       busy: Boolean(session && session.busy),
     };
   }
+
+  /* ── 点击详情面板 ─────────────────────────────────────── */
+  function esc(value) {
+    return String(value === null || value === undefined ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function pctText(ratio) {
+    return (clamp01(num(ratio) || 0) * 100).toFixed(1) + "%";
+  }
+
+  function barColor(levelOrClass) {
+    if (levelOrClass === "tkm-danger" || levelOrClass === "tkm-ctx-red") return "var(--color-danger,#d04b52)";
+    if (levelOrClass === "tkm-warn" || levelOrClass === "tkm-ctx-warn") return "var(--color-warning,#d99a2b)";
+    if (levelOrClass === "tkm-ctx-blue") return "#4FA8FF";
+    return "var(--color-success,#2f9e6a)";
+  }
+
+  function levelTextClass(level) {
+    return level === "tkm-danger" ? "tkm-danger" : level === "tkm-warn" ? "tkm-warn" : level === "tkm-ok" ? "tkm-ok" : "";
+  }
+
+  function rowHtml(label, valueHtml) {
+    return `<div class="tkm-pop-row"><span class="tkm-pop-label">${esc(label)}</span><span class="tkm-pop-val">${valueHtml}</span></div>`;
+  }
+
+  function headHtml(title, tagText, tagClass) {
+    const tag = tagText ? `<span class="tkm-pop-tag ${tagClass || ""}">${esc(tagText)}</span>` : "";
+    return `<div class="tkm-pop-head"><span class="tkm-pop-title">${esc(title)}</span>${tag}</div>`;
+  }
+
+  function trackHtml(ratio, color) {
+    const width = Math.min(100, Math.max(0, (num(ratio) || 0) * 100));
+    return `<div class="tkm-pop-track"><div class="tkm-pop-fill" style="width:${width.toFixed(1)}%;background:${color}"></div></div>`;
+  }
+
+  function detailPanelContent(key, view) {
+    if (!view) return null;
+    if (key === "perm") {
+      const label = view.perm.text;
+      if (!label) return null;
+      const descs = {
+        MANUAL: "仅自动读取，其余操作逐一向你确认（始终询问）。",
+        YOLO: "自动完成常规修改和命令；高危操作、提问和计划仍会询问你（必要时询问）。",
+        AUTO: "所有操作和判断自动完成；只有计划模式下的计划仍会等你审阅（完全自动）。",
+      };
+      return {
+        html: headHtml("权限模式", label, view.perm.level === "tkm-blue" ? "tkm-ok" : view.perm.level)
+          + `<div class="tkm-pop-text">${esc(descs[label] || "当前会话权限模式说明。")}</div>`,
+      };
+    }
+    if (key === "model") {
+      if (!view.model.text) return null;
+      const name = view.model.effort ? view.model.text.slice(0, view.model.text.length - view.model.effort.length - 1) : view.model.text;
+      let html = headHtml("当前模型");
+      html += `<div class="tkm-pop-rows">`
+        + rowHtml("模型", esc(name))
+        + (view.model.effort ? rowHtml("思考强度", esc(view.model.effort)) : "")
+        + `</div><div class="tkm-pop-divider"></div><div class="tkm-pop-sub">模型标识</div><div class="tkm-pop-text">${esc(view.model.raw || view.model.text)}</div>`;
+      return { html };
+    }
+    if (key === "modes") {
+      if (!view.modes.length) return null;
+      const names = { plan: "计划模式（PLAN）", swarm: "Swarm 模式", tower: "Tower 模式" };
+      let html = headHtml("运行模式", `${view.modes.length} 项开启`);
+      html += `<div class="tkm-pop-rows">` + view.modes.map((m) => rowHtml(names[m.id] || m.text, "已开启")).join("") + `</div>`;
+      return { html };
+    }
+    if (key === "context") {
+      const c = view.context;
+      if (!c.text) return null;
+      const color = barColor(c.level);
+      const used = c.used !== null ? Math.round(c.used) : null;
+      const limit = c.limit !== null ? Math.round(c.limit) : null;
+      const ratio = used !== null && limit ? used / limit : null;
+      const colorClass = c.level === "tkm-ctx-red" ? "tkm-danger" : c.level === "tkm-ctx-warn" ? "tkm-warn" : "";
+      let html = headHtml("上下文占用", ratio !== null ? pctText(ratio) : "", colorClass);
+      html += `<div class="tkm-pop-hero"><span class="tkm-pop-big ${colorClass}">${ratio !== null ? pctText(ratio) : esc(compact(used || 0))}</span><span class="tkm-pop-side">${limit ? compact(used) + " / " + compact(limit) : "已用 token"}</span></div>`;
+      if (ratio !== null) html += trackHtml(ratio, color);
+      html += `<div class="tkm-pop-rows">`
+        + rowHtml("已用 token", used !== null ? esc(used.toLocaleString("zh-CN")) : "—")
+        + (limit !== null ? rowHtml("上下文上限", esc(limit.toLocaleString("zh-CN"))) + rowHtml("剩余可用", esc(Math.max(0, limit - used).toLocaleString("zh-CN"))) : "")
+        + `</div>`;
+      return { html };
+    }
+    if (key === "quota-five" || key === "quota-week" || key === "quota-month") {
+      const slotKey = key === "quota-five" ? "five" : key === "quota-week" ? "week" : "month";
+      const q = view.quota[slotKey];
+      if (!q) return null;
+      const title = slotKey === "five" ? "5 小时额度" : slotKey === "week" ? "每周额度" : "月度额度";
+      const tagClass = q.stale ? "" : q.full ? "tkm-danger" : q.pace && q.pace.kind !== "normal" ? "tkm-warn" : "tkm-ok";
+      const tagText = q.stale ? "缓存快照" : q.full ? "已用满" : q.pace && q.pace.kind === "critical" ? "将提前耗尽" : q.pace && q.pace.kind === "warning" ? "消耗偏快" : "实时";
+      const colorClass = levelTextClass(q.level);
+      const resetLocal = q.resetAt ? formatLocalTime(q.resetAt) : "";
+      const countdown = q.resetAt ? formatCountdown(q.resetAt) : "";
+      let html = headHtml(title, tagText, tagClass);
+      html += `<div class="tkm-pop-hero"><span class="tkm-pop-big ${colorClass}">${esc(pctText(q.ratio))}</span><span class="tkm-pop-side">${countdown ? "↺ " + esc(countdown) : ""}</span></div>`;
+      html += trackHtml(q.ratio, barColor(q.level));
+      html += `<div class="tkm-pop-rows">`
+        + rowHtml("已用", pctText(q.ratio))
+        + rowHtml("剩余可用", pctText(1 - q.ratio))
+        + (resetLocal ? rowHtml("重置时间", esc(resetLocal)) : "")
+        + `</div>`;
+      if (q.pace) {
+        const paceClass = q.pace.kind === "critical" ? "tkm-danger" : q.pace.kind === "warning" ? "tkm-warn" : "tkm-ok";
+        const paceLabel = q.pace.kind === "critical" ? "将提前耗尽" : q.pace.kind === "warning" ? "消耗偏快" : "节奏正常";
+        html += `<div class="tkm-pop-divider"></div><div class="tkm-pop-rows">${rowHtml("节奏预测", `<span class="${paceClass}">预计用到 ${esc(Math.round(q.pace.projected * 100))}% · ${paceLabel}</span>`)}</div>`;
+      }
+      if (q.stale) html += `<div class="tkm-pop-foot">额度数据超过 10 分钟未刷新，正在显示最近缓存快照；恢复更新后自动替换。</div>`;
+      return { html };
+    }
+    if (key === "tokens") {
+      if (!view.tokens || !view.tokens.detail) return null;
+      const d = view.tokens.detail;
+      let html = headHtml("本会话 Token 用量", `共 ${d.steps} 步`);
+      html += `<div class="tkm-pop-hero"><span class="tkm-pop-big">${esc(compact(d.total))}</span><span class="tkm-pop-side">${d.hitPct !== null ? "缓存命中率 " + d.hitPct.toFixed(1) + "%" : ""}</span></div>`;
+      if (d.hitPct !== null) html += trackHtml(d.hitPct / 100, barColor("tkm-ok"));
+      const fmtInt = (v) => esc(Math.round(v).toLocaleString("zh-CN"));
+      html += `<div class="tkm-pop-rows">`
+        + rowHtml("输入（未命中缓存）", fmtInt(d.inputOther))
+        + rowHtml("缓存读取", fmtInt(d.cacheRead))
+        + rowHtml("缓存写入", fmtInt(d.cacheCreation))
+        + rowHtml("输出", fmtInt(d.output))
+        + `</div>`;
+      const foots = [];
+      if (d.subCount > 0) foots.push(`含子代理 ${d.subCount} 步`);
+      if (d.truncated) foots.push("已达翻页上限，仅统计已加载步骤");
+      if (foots.length) html += `<div class="tkm-pop-foot">${esc(foots.join("，"))}</div>`;
+      return { html };
+    }
+    if (key === "cost") {
+      const c = view.cost;
+      if (!c) return null;
+      let html = headHtml("本会话费用明细", `${c.pricedSteps} 次已计价`, "tkm-warn");
+      const altCurrency = c.displayCurrency === "USD" ? "≈¥" + c.fmtNum(c.totalCny) : "≈$" + c.fmtNum(c.totalUsd);
+      html += `<div class="tkm-pop-hero"><span class="tkm-pop-big">${esc(c.fmtMoney(c.totalCny))}</span><span class="tkm-pop-side">${esc(altCurrency)} · 1 USD = ${esc(c.fx)} CNY</span></div>`;
+      if (c.unpricedSteps > 0) html += `<div class="tkm-pop-sub tkm-warn">另有 ${c.unpricedSteps} 次调用未计价，未计入上方金额</div>`;
+      const modelsHtml = [];
+      for (const item of c.models.slice(0, 8)) {
+        const share = c.totalCny > 0 && item.cny > 0 ? Math.max(2, (item.cny / c.totalCny) * 100) : 0;
+        const metaParts = [`${item.calls} 次`];
+        if (item.unpriced > 0 && item.unpriced < item.calls) metaParts.push(`${item.unpriced} 次未计价`);
+        let costHtml;
+        if (item.unpriced === item.calls) {
+          costHtml = `<span class="tkm-pop-label">${esc(item.note ? "未公开定价" : "未计价")}</span>`;
+        } else {
+          costHtml = `<span class="tkm-pop-mcost">${esc(c.fmtMoney(item.cny))}</span>`;
+        }
+        modelsHtml.push(
+          `<div class="tkm-pop-mrow"><div class="tkm-pop-mtop"><span style="display:flex;align-items:baseline;gap:6px;min-width:0"><span class="tkm-pop-mname">${esc(item.label)}</span><span class="tkm-pop-mmeta" style="margin-left:0">${esc(metaParts.join(" · "))}</span></span>${costHtml}</div>`
+          + (share > 0 ? `<div class="tkm-pop-mbar"><div class="tkm-pop-mfill" style="width:${share.toFixed(1)}%"></div></div>` : "")
+          + `</div>`,
+        );
+      }
+      if (modelsHtml.length) html += `<div class="tkm-pop-divider"></div><div class="tkm-pop-sec">按模型拆分</div>` + modelsHtml.join("");
+      if (c.restCount > 0) html += `<div class="tkm-pop-rows">${rowHtml(`其余 ${c.restCount} 个模型`, esc(c.fmtMoney(c.restCny)))}</div>`;
+      const foots = [];
+      if (c.manualSteps > 0 || c.providerSteps > 0) foots.push(`手动规则 ${c.manualSteps} 次 · 供应商专属价 ${c.providerSteps} 次`);
+      foots.push(`内置价格库更新于 ${c.updatedLabel}`);
+      foots.push("内部统一按人民币单价计算，不使用 Magpie 金额");
+      html += `<div class="tkm-pop-foot">${foots.map((line) => esc(line)).join("<br>")}</div>`;
+      return { html, wide: true };
+    }
+    if (key === "tps") {
+      const t = view.tps;
+      if (!t) return null;
+      const tag = t.busy ? "生成中" : t.stale ? "最近测速" : "空闲";
+      const tagClass = t.busy ? "tkm-ok" : "";
+      let html = headHtml("生成速度", tag, tagClass);
+      html += `<div class="tkm-pop-hero"><span class="tkm-pop-big tkm-ok">${esc(t.rateText || t.text)}</span><span class="tkm-pop-side">tok/s</span></div>`;
+      html += `<div class="tkm-pop-rows">`
+        + rowHtml("有效测速样本", `${t.samples || 0} 次`)
+        + (t.subRateText ? rowHtml("子代理速度中位数", `${esc(t.subRateText)} tok/s（${t.subSamples} 次）`) : "")
+        + `</div>`;
+      if (t.stale) html += `<div class="tkm-pop-foot">最近 3 分钟无新测速样本，显示最近一次测速结果，生成后自动刷新。</div>`;
+      return { html };
+    }
+    if (key === "background") {
+      if (!view.background.text) return null;
+      return {
+        html: headHtml("后台任务", "运行中", "tkm-warn")
+          + `<div class="tkm-pop-text">当前会话有 <strong>${esc(view.background.text.replace("⚙", "").trim())}</strong> 个后台任务 / 子代理正在运行。</div>`,
+      };
+    }
+    if (key === "location") {
+      if (!view.location.cwd) return null;
+      let html = headHtml("工作区与会话");
+      html += `<div class="tkm-pop-sub">工作目录</div><div class="tkm-pop-text">${esc(view.location.cwd)}</div>`;
+      if (view.location.session) html += `<div class="tkm-pop-divider"></div><div class="tkm-pop-sub">会话名称</div><div class="tkm-pop-text">${esc(view.location.session)}</div>`;
+      return { html };
+    }
+    if (key === "branch") {
+      if (!view.branch || !view.branch.text) return null;
+      const rawBranch = state.branch && state.branch.text ? state.branch.text : view.branch.text;
+      let html = headHtml("Git 分支");
+      html += `<div class="tkm-pop-text">${esc(rawBranch)}</div>`;
+      if (state.branch && state.branch.branchPath) html += `<div class="tkm-pop-foot">${esc(state.branch.branchPath)}</div>`;
+      return { html };
+    }
+    return null;
+  }
+
+  function positionPanel() {
+    if (!activeDetail || !panel.parentElement) return;
+    const target = detailTargets[activeDetail];
+    if (!target || !alive || !bar.parentElement || bar.style.display === "none") {
+      closeDetail();
+      return;
+    }
+    const pr = target.getBoundingClientRect();
+    const barRect = bar.getBoundingClientRect();
+    if (!pr.width || !barRect.width) {
+      closeDetail();
+      return;
+    }
+    const vw = window.innerWidth || 1200;
+    const pw = panel.offsetWidth || (activeDetail === "cost" ? 352 : 296);
+    const ph = panel.offsetHeight || 220;
+    const left = Math.round(Math.max(12, Math.min(pr.left + pr.width / 2 - pw / 2, vw - pw - 12)));
+    let top = Math.round(barRect.top - ph - 8);
+    let below = false;
+    if (top < 8) {
+      below = true;
+      top = Math.round(Math.min(window.innerHeight - ph - 8, barRect.bottom + 8));
+    }
+    panel.style.left = `${left}px`;
+    panel.style.top = `${top}px`;
+    const arrowCenter = Math.round(Math.max(16, Math.min(pr.left + pr.width / 2 - left, pw - 16)));
+    panelArrow.style.left = `${arrowCenter - 5}px`;
+    if (below) {
+      panelArrow.style.top = "-5px";
+      panelArrow.style.bottom = "auto";
+      panelArrow.style.transform = "rotate(225deg)";
+    } else {
+      panelArrow.style.top = "auto";
+      panelArrow.style.bottom = "-5px";
+      panelArrow.style.transform = "rotate(45deg)";
+    }
+  }
+
+  function closeDetail() {
+    if (!activeDetail) return;
+    activeDetail = null;
+    panel.remove();
+    panel.style.display = "none";
+    panelBody.__lastHtml = "";
+    for (const node of Object.values(detailTargets)) node.removeAttribute("data-tkm-open");
+  }
+
+  function refreshDetailPanel(view) {
+    if (!activeDetail) return;
+    const target = detailTargets[activeDetail];
+    const wrap = target && target.closest && target.closest(".tkm-unit");
+    if (!target || (wrap && wrap.style.display === "none") || bar.style.display === "none") {
+      closeDetail();
+      return;
+    }
+    const built = detailPanelContent(activeDetail, view);
+    if (!built) {
+      closeDetail();
+      return;
+    }
+    panel.classList.toggle("tkm-pop-wide", Boolean(built.wide));
+    if (panelBody.__lastHtml !== built.html) {
+      panelBody.innerHTML = built.html;
+      panelBody.__lastHtml = built.html;
+    }
+    positionPanel();
+  }
+
+  function toggleDetail(key) {
+    if (activeDetail === key) {
+      closeDetail();
+      return;
+    }
+    closeDetail();
+    activeDetail = key;
+    const target = detailTargets[key];
+    if (target) target.setAttribute("data-tkm-open", "1");
+    if (!panel.parentElement) (doc.body || doc.documentElement).appendChild(panel);
+    panel.style.display = "block";
+    refreshDetailPanel(lastView);
+  }
+
+  function onDocPointerDown(event) {
+    if (!activeDetail) return;
+    const targetNode = event && event.target;
+    if (!targetNode) return;
+    if (panel.contains(targetNode) || bar.contains(targetNode)) return;
+    closeDetail();
+  }
+
+  function onDocKeyDown(event) {
+    if (event && event.key === "Escape" && activeDetail) closeDetail();
+  }
+  document.addEventListener("pointerdown", onDocPointerDown, true);
+  document.addEventListener("keydown", onDocKeyDown);
+  panel.addEventListener("click", (event) => event.stopPropagation());
 
   /* ── 渲染 ─────────────────────────────────────────────── */
   function render() {
@@ -1713,16 +2110,13 @@ function createBar(ctx, container, getSettings) {
     if (showPerm) {
       setText(permEl, view.perm.text);
       setClass(permEl, `tkm-item tkm-perm ${view.perm.level}`);
-      setTitle(permEl, view.perm.title);
     }
     if (showModel) {
       setText(modelEl, view.model.text);
-      setTitle(modelEl, view.model.title);
     }
     if (showContext) {
       setText(ctxEl, view.context.text);
       setClass(ctxEl, `tkm-item tkm-num tkm-context ${view.context.level || "tkm-ctx-green"}`);
-      setTitle(ctxEl, view.context.title);
     }
     if (settings.modes) {
       for (const badge of Object.values(modeBadges)) setDisplay(badge, false);
@@ -1730,7 +2124,6 @@ function createBar(ctx, container, getSettings) {
         const node = modeBadges[mode.id];
         if (node) {
           setDisplay(node, true);
-          setTitle(node, mode.title);
         }
       }
     }
@@ -1744,8 +2137,6 @@ function createBar(ctx, container, getSettings) {
       setClass(slot.pctEl, `tkm-quota-pct ${level}`);
       setText(slot.pctEl, data.percent);
       setText(slot.resetEl, data.resetText);
-      setTitle(slot.resetEl, data.resetTitle);
-      setTitle(slot.wrap, data.title);
       const filled = Math.round(data.ratio * 6);
       for (let i = 0; i < slot.cells.length; i += 1) {
         setClass(slot.cells[i], `tkm-cell${i < filled ? ` ${level}` : ""}`);
@@ -1755,31 +2146,25 @@ function createBar(ctx, container, getSettings) {
 
     if (showTokens) {
       setText(tokensEl, view.hit ? `${view.tokens.text}\u2003${view.hit.text}` : view.tokens.text);
-      setTitle(tokensEl, view.tokens.title);
     }
     if (showCost) {
       setText(costEl, view.cost.text);
-      setTitle(costEl, view.cost.title);
     }
     if (showTps) {
       setClass(tpsEl, view.tps.stale ? "tkm-item tkm-num tkm-tps tkm-stale" : "tkm-item tkm-num tkm-tps");
       setText(tpsValEl, view.tps.text);
-      setTitle(tpsEl, view.tps.title);
     }
     if (showBg) {
       setText(bgEl, view.background.text);
-      setTitle(bgEl, view.background.title);
     }
     if (showLoc) {
       setText(locPathEl, view.location.path || view.location.text);
       setText(locSessionEl, view.location.session || "");
       setDisplay(locSepEl, Boolean(view.location.session));
       setDisplay(locSessionEl, Boolean(view.location.session));
-      setTitle(locEl, view.location.title);
     }
     if (showBranch) {
       setText(branchEl, view.branch.text);
-      setTitle(branchEl, view.branch.title);
     }
 
     hasContent = applyUnits([
@@ -1793,11 +2178,14 @@ function createBar(ctx, container, getSettings) {
     if (bar.classList.contains("tkm-busy") !== busyNow) bar.classList.toggle("tkm-busy", busyNow);
 
     positionBar();
+    lastView = view;
+    refreshDetailPanel(view);
   }
 
   function applyVisibility() {
     const settingsNow = normalizeSettings(getSettings());
     const show = settingsNow.visible && geometryVisible && hasContent;
+    if (!show && activeDetail) closeDetail();
     const next = show ? "flex" : "none";
     if (bar.style.display !== next) bar.style.display = next;
     const root = doc.documentElement;
@@ -1879,6 +2267,7 @@ function createBar(ctx, container, getSettings) {
     if (bar.style.left !== `${left}px`) bar.style.left = `${left}px`;
     if (bar.style.top !== `${top}px`) bar.style.top = `${top}px`;
     markRowStarts();
+    if (activeDetail) positionPanel();
   }
 
   /* ── 轮询 ─────────────────────────────────────────────── */
@@ -1986,6 +2375,9 @@ function createBar(ctx, container, getSettings) {
     clearTimeout(resizeTimer);
     window.removeEventListener("resize", onResize);
     document.removeEventListener("visibilitychange", onVisibility);
+    document.removeEventListener("pointerdown", onDocPointerDown, true);
+    document.removeEventListener("keydown", onDocKeyDown);
+    try { panel.remove(); } catch { /* ignore */ }
     globalThis.removeEventListener?.(PRICES_EVENT, onPrices);
     try { resizeObserver?.disconnect(); } catch { /* ignore */ }
     for (const controller of aborters) {
